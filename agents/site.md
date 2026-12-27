@@ -12,4 +12,4 @@
   - A link in a copy goes to another copy, or to the file's page on the site, and to GitHub only when the site has neither.
 - **The navigation needs no entry of its own.** The opinions follow [README.md: Scope](../README.md#scope), and the skills follow README.md's Maintenance via skills table.
 
-Phase 5 of [PLAN.md](../PLAN.md) adds the workflows that preview a pull request's pages and tell `website` to rebuild when `main` changes. Until then, CI only stages the pages.
+Phase 5 of [PLAN.md](../PLAN.md) adds the workflows that preview a pull request's pages and tell `website` to rebuild when `main` changes. Until then, CI only stages the pages. **Review by 2027-03-31.**

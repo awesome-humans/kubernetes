@@ -14,7 +14,7 @@ The repository is **LLM- and agent-agnostic**. Skills follow the [Agent Skills s
 
 Skills live at the specification's canonical path, `skills/<name>/SKILL.md`. Read and follow them from there. If your harness only discovers skills in a directory of its own, symlink that directory to `skills/` locally and keep the link out of git. Don't restructure the repository to suit a harness.
 
-**The repository is being set up.** [PLAN.md](PLAN.md) has the phases. Until each one lands, the directories, skills, and files it adds are named in backticks, not linked. The maintenance skills are here, and the rest of phase 4 adds `follow-opinions`, `research-topic`, `review-project`, and `refresh-kubernetes-versions`. Until then, follow the [`rust` repository's copy](https://github.com/awesome-humans/rust/tree/main/skills) of one of those, and write its result here.
+**The repository is being set up.** [PLAN.md](PLAN.md) has the phases. Until each one lands, the directories, skills, and files it adds are named in backticks, not linked. The maintenance skills are here, and the rest of phase 4 adds `follow-opinions`, `research-topic`, `review-project`, and `refresh-kubernetes-versions`. Until then, follow the [`rust` repository's copy](https://github.com/awesome-humans/rust/tree/main/skills) of one of those, and write its result here. **Review by 2027-03-31.**
 
 ## Using this repository as a reference
 

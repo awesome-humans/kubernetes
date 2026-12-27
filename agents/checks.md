@@ -18,7 +18,8 @@
 - Keep the exit codes: 0 when clean, 1 for findings or a file it can't read or write, and 2 for unknown arguments or when not run from the repository root. CI and the skills read them.
 - Test each check with table cases built from the failures it catches, such as a relative date or a duplicate roster ID, and run them with `just test`. A check reads the repository through an `fs.FS`, so a test passes an `fstest.MapFS` and writes nothing to disk.
 - `just validate-skills` is the exception to the Go command. It runs skills-ref, the Agent Skills specification's reference validator, which `.github/requirements.txt` pins. It's published only to PyPI, so it has its own workflow, `Validate skills`.
-- Until `opinions/` and `templates/` exist, the checks pass without them. They pass without `skills/` too, but `just validate-skills` doesn't. A directory that exists but is empty is a finding, except `research/`. `build-site` stages no page for a missing or empty one. Phase 6 of [PLAN.md](../PLAN.md) makes a missing one fail.
+- A directory that exists but is empty is a finding, except `research/`. `build-site` stages no page for a missing or empty one.
+- Until `opinions/` and `templates/` exist, the checks pass without them. They pass without `skills/` too, but `just validate-skills` doesn't. Phase 6 of [PLAN.md](../PLAN.md) makes a missing directory fail. **Review by 2027-03-31.**
 - When you add or rename a subcommand, update the table in [README.md: Repository scripts](../README.md#repository-scripts) and the layout tree.
 - `go.mod` pins the Go toolchain, the YAML parser, and staticcheck. Renovate bumps them.
 
@@ -27,7 +28,8 @@
 - **`Kubernetes release watch`** runs `just snapshot-releases` daily, and opens a pull request on `automation/kubernetes-release-watch` when `.github/state/kubernetes-releases.json` changes. Once `main` matches Kubernetes' data, the next run closes that pull request and deletes its branch. Never edit that file by hand. To rebuild it, run the recipe, which needs internet access.
   - `stable.txt` decides the latest version. `schedule.yaml` gives the end-of-life dates, but it lists a version before its release and can keep one after its end of life, so `internal/release` filters both out.
   - When a download fails or doesn't parse, the run fails and the snapshot stays as it was. To test broken data, pass the recipe two `file://` URLs.
-- **`Harvest reminder`** calls `website`'s reusable workflow, and runs only by hand until phase 6 of [PLAN.md](../PLAN.md) schedules it monthly. Renovate bumps its pin.
+- **`Harvest reminder`** calls `website`'s reusable workflow. Renovate bumps its pin.
+  - It runs only by hand until phase 6 of [PLAN.md](../PLAN.md) schedules it monthly. **Review by 2027-03-31.**
 
 ## Links
 

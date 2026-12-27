@@ -11,7 +11,9 @@ metadata:
 
 # Stage research
 
-Research a topic as `research-topic` does, and save the result as a research topic on a research branch. This skill writes one thing: the research topic. It changes `opinions/` and `templates/` only through the skills it recommends at the end. Phase 4 of [PLAN.md](../../PLAN.md) adds `research-topic` and `refresh-kubernetes-versions`. Until then, follow the steps in [awesome-humans/rust: `research-topic`](https://github.com/awesome-humans/rust/blob/main/skills/research-topic/SKILL.md), and read this repository's roster and opinions in place of Rust's.
+Research a topic as `research-topic` does, and save the result as a research topic on a research branch. This skill writes one thing: the research topic. It changes `opinions/` and `templates/` only through the skills it recommends at the end.
+
+Phase 4 of [PLAN.md](../../PLAN.md) adds `research-topic` and `refresh-kubernetes-versions`. Until then, follow the steps in [awesome-humans/rust: `research-topic`](https://github.com/awesome-humans/rust/blob/main/skills/research-topic/SKILL.md), and read this repository's roster and opinions in place of Rust's. **Review by 2027-03-31.**
 
 `research-topic` answers in the conversation and writes nothing. Run this skill instead when the answer should stay in the repository until `resolve-research` decides what becomes an opinion.
 
