@@ -142,7 +142,7 @@ Neither `kustomize build` nor `helm template` needs a cluster, but both print th
 # Prints a YAML document only when every kind in it is readable and none is a Secret.
 function scan(line, value) {
   line = tolower(line)
-  if (line ~ /\\[xu]/ || line ~ /^[ \t-]*\?([ \t\r]|$)/) unsafe = 1
+  if (line ~ /\\[xu]/ || line ~ /^[ \t-]*\?([ \t\r]|$)/ || line ~ /"k?i?n?d?\\\r?$/) unsafe = 1
   while (match(line, /(^|[^a-z0-9_])kind["\047\\]*[ \t\r]*(:|$)/)) {
     line = substr(line, RSTART + RLENGTH)
     if (!match(line, /^[ \t]*("[a-z0-9.-]+"|\047[a-z0-9.-]+\047|[a-z0-9.-]+)[ \t\r]*([]#,}]|$)/)) {
@@ -261,13 +261,15 @@ function kinds(text) {
   lower = tolower($0)
   match($0, /^ */)
   indent = RLENGTH
-  if (lower ~ /\\[xu]/ || lower ~ /^ *\t/ || lower ~ /^[ -]*\?([ \r]|$)/ || lower ~ /(^|[ ,[{])[&*!][a-z0-9!<]/) unsafe = 1
+  if (lower ~ /\\[xu]/ || lower ~ /^ *\t/ || lower ~ /(^|[ ,[{-])\?([ \r]|$)/ || lower ~ /\\\r?$/ || lower ~ /(^|[ ,[{])[&*!][a-z0-9!<]/) unsafe = 1
   if (kinds(lower)) unsafe = 1
+  quotes = lower
+  if (lower !~ /^ *#/ && gsub(/"/, "", quotes) % 2) unsafe = 1
   if (lower ~ /(^|[^a-z0-9_.\/-])(string|binary)?data["\047]*[ \t]*:/) unsafe = 1
   if (lower ~ /(^|[^a-z0-9_.])\/(string|binary)?data(["\047\/ \t\r]|$)/) unsafe = 1
   if (lower ~ /^ *#/) { out[NR] = "# HIDDEN"; next }
   if (hiding && (lower ~ /^[ \r]*$/ || indent > column || (indent == column && lower ~ /^ *-/))) {
-    if (gsub(/"/, "", lower) % 2 || gsub(/\047/, "", lower) % 2) unsafe = 1
+    if (gsub(/\047/, "", lower) % 2) unsafe = 1
     out[NR] = "# HIDDEN"
     next
   }
