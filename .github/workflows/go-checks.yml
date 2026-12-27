@@ -46,3 +46,9 @@ jobs:
 
       - name: Verify README indexes every opinion and skill
         run: just validate-readme-index
+
+      - name: Verify the diagrams match the code that draws them
+        run: just check-diagrams
+
+      - name: Stage the site
+        run: just build-site

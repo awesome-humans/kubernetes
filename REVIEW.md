@@ -27,8 +27,8 @@ Report at most five Nits per review, the ones a reader would notice first. Writi
 
 ## Don't report
 
-- Anything CI already enforces: Prettier, markdownlint, cspell, zizmor, `gofmt`, `go vet`, staticcheck, `just validate-metadata`, `just validate-sources`, `just validate-readme-index`, and links.
-- Generated files: `go.sum` and `package-lock.json`.
+- Anything CI already enforces: Prettier, markdownlint, cspell, zizmor, `gofmt`, `go vet`, staticcheck, `just validate-metadata`, `just validate-sources`, `just validate-readme-index`, redrawn diagrams, links, and staging the site.
+- Generated files: `assets/diagrams/`, `go.sum`, and `package-lock.json`.
 - Wording, spelling, or titles inside a third-party quotation or link.
 - An issue the pull request didn't introduce or make worse. Report one as pre-existing only when the changed lines depend on it.
 
@@ -38,6 +38,7 @@ Report at most five Nits per review, the ones a reader would notice first. Writi
 - `last-reviewed` changes only where the content was checked against its sources in the same pull request.
 - A transition note says what ends it and closes with `**Review by YYYY-MM-DD.**`, and the date is in the future.
 - An opinion gives one recommendation. A second option gets at most one line on the cost that rules it out. The exception is a comparison of tools that no citable source chooses between, as `AGENTS.md` describes.
+- A pull request that changes something a diagram shows, such as what starts a skill, its branch, its gates, or where its output lands, also updates the diagram in `internal/diagram/`. A change that no diagram shows doesn't need one.
 
 ## Evidence
 

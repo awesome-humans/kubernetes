@@ -65,9 +65,27 @@ validate-sources:
 validate-readme-index:
     go tool checks validate-readme-index
 
+# Draw the SVG diagrams in assets/diagrams/
+export-diagrams:
+    go tool checks export-diagrams
+
+# Fail if the committed diagrams differ from what export-diagrams draws
+check-diagrams: export-diagrams
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -n "$(git status --porcelain -- assets/diagrams)" ]; then
+        git status --short -- assets/diagrams >&2
+        echo "assets/diagrams/ is out of date: run just export-diagrams and commit the result" >&2
+        exit 1
+    fi
+
+# Stage the /kubernetes/ pages of awesome-humans.net in <out>/kubernetes/
+build-site out="build/site":
+    go tool checks build-site "{{ out }}"
+
 # Check every link in the repository with lychee, reusing results under a day old (needs lychee)
 links max_cache_age="1d":
     lychee --config lychee.toml --no-progress --cache --max-cache-age "{{ max_cache_age }}" .
 
-# Run every offline check CI runs
-verify: check test validate-metadata validate-sources validate-readme-index
+# Run every offline check CI runs. It redraws the diagrams, and fails until you commit any it changes
+verify: check test validate-metadata validate-sources validate-readme-index check-diagrams build-site

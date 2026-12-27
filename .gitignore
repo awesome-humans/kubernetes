@@ -5,6 +5,9 @@
 # Markdown tooling (package.json): devDependencies only, not shipped
 node_modules/
 
+# just build-site's output
+build/
+
 # Local harness skill discovery: a symlink to skills/ for a harness that only
 # looks under its own directory. See AGENTS.md: Skills.
 .claude/

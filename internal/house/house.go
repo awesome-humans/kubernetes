@@ -19,7 +19,11 @@ import (
 	"fmt"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
+
+	"github.com/awesome-humans/kubernetes/internal/markdown"
+	"github.com/awesome-humans/kubernetes/internal/metadata"
 )
 
 const (
@@ -33,7 +37,8 @@ var (
 	profileID    = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 	blockOpening = regexp.MustCompile(`^/// house \|(.*)$`)
 	regionMarker = regexp.MustCompile(`^\s*#\s*house:(\S+) (begin|end)\s*$`)
-	fenceOpening = regexp.MustCompile("^\\s*(`{3,}|~{3,})")
+	// The sources field in frontmatter, with the lines a long list wraps onto.
+	sourcesList = regexp.MustCompile(`(?m)^sources:.*(?:\n[ \t-].*)*`)
 )
 
 // Span is one house block or region. Start and End are the indexes of its opening and closing
@@ -80,18 +85,12 @@ func Spans(name, text string) (spans []Span, findings []string) {
 
 	open := false
 	var current Span
-	fence := ""
+	var fence markdown.Fence
 	for i, line := range lines {
 		// A fenced code block in an opinion can hold a /// line of its own, so a marker
 		// counts only outside one. A template has no fences.
-		if !template {
-			if match := fenceOpening.FindStringSubmatch(line); match != nil {
-				fence = nextFence(fence, match[1], line)
-				continue
-			}
-			if fence != "" {
-				continue
-			}
+		if !template && fence.Contains(line) {
+			continue
 		}
 
 		found, ok := edgeOf(line, template, open)
@@ -123,18 +122,6 @@ func Spans(name, text string) (spans []Span, findings []string) {
 	return spans, findings
 }
 
-// nextFence returns the open fence after a line that starts with marker, or "" for none. A
-// fence closes on a line of its own, with the same character, at least as long as it opened.
-func nextFence(open, marker, line string) string {
-	if open == "" {
-		return marker
-	}
-	if marker[0] == open[0] && len(marker) >= len(open) && strings.TrimSpace(line) == marker {
-		return ""
-	}
-	return open
-}
-
 func edgeOf(line string, template, open bool) (edge, bool) {
 	if template {
 		match := regionMarker.FindStringSubmatch(line)
@@ -148,4 +135,83 @@ func edgeOf(line string, template, open bool) (edge, bool) {
 	}
 	// A bare /// outside a block isn't a house marker.
 	return edge{}, open && strings.TrimRight(line, " \t") == "///"
+}
+
+// Profiles returns the valid profiles with a house block or region in the file, sorted, each
+// once, and a finding for each malformed one.
+func Profiles(name, text string) (profiles, findings []string) {
+	spans, findings := Spans(name, text)
+	for _, span := range spans {
+		if validProfile(span.Profile) {
+			profiles = append(profiles, span.Profile)
+		}
+	}
+	slices.Sort(profiles)
+	return slices.Compact(profiles), findings
+}
+
+// Copy returns the text with only the given profile's house opinions, or with none for "". A
+// kept region loses its two marker lines, and the sources list loses every other profile, so a
+// copy names only the house opinions it contains.
+func Copy(name, text, profile string) string {
+	template := isTemplate(name)
+	lines := strings.Split(text, "\n")
+	spans, _ := Spans(name, text)
+
+	removed := map[string]bool{}
+	// From the end, so that the indexes of earlier spans stay right.
+	for _, span := range slices.Backward(spans) {
+		if span.Profile == profile {
+			if template {
+				lines = slices.Delete(lines, span.End, span.End+1)
+				lines = slices.Delete(lines, span.Start, span.Start+1)
+			}
+			continue
+		}
+		removed[Prefix+span.Profile] = true
+		end := span.End + 1
+		// A block takes the blank line after it, so that two don't meet where it was.
+		if !template && end < len(lines) && lines[end] == "" {
+			end++
+		}
+		lines = slices.Delete(lines, span.Start, end)
+	}
+
+	if len(removed) == 0 {
+		return strings.Join(lines, "\n")
+	}
+	if template {
+		lines[0] = withoutInHeader(lines[0], removed)
+		return strings.Join(lines, "\n")
+	}
+	return withoutInFrontmatter(strings.Join(lines, "\n"), removed)
+}
+
+// without joins the IDs that aren't removed.
+func without(ids []string, removed map[string]bool) string {
+	return strings.Join(slices.DeleteFunc(ids, func(id string) bool { return removed[id] }), ", ")
+}
+
+func withoutInHeader(header string, removed map[string]bool) string {
+	segments := strings.Split(header, "|")
+	for i, segment := range segments {
+		key, value, _ := strings.Cut(segment, ":")
+		if strings.TrimSpace(key) != "sources" {
+			continue
+		}
+		ids := metadata.Value{Kind: metadata.Text, Text: value}.IDs()
+		segments[i] = " " + strings.TrimSpace("sources: "+without(ids, removed)) + " "
+	}
+	return strings.TrimRight(strings.Join(segments, "|"), " ")
+}
+
+// withoutInFrontmatter writes the list back on one line, however it was wrapped.
+func withoutInFrontmatter(text string, removed map[string]bool) string {
+	fields, err := metadata.ParseFrontmatter(text)
+	if err != nil {
+		return text
+	}
+	end := strings.Index(text, "\n---")
+	list := sourcesList.ReplaceAllLiteralString(text[:end], "sources: ["+without(fields["sources"].IDs(), removed)+"]")
+	return list + text[end:]
 }

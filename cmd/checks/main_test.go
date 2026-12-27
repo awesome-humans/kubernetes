@@ -32,6 +32,9 @@ func TestRunExitCodes(t *testing.T) {
 		{"wrong directory", []string{"validate-readme-index"}, fstest.MapFS{}, 2},
 		{"unknown check", []string{"validate-everything"}, root(indexed), 2},
 		{"no arguments", nil, root(indexed), 2},
+		{"extra argument", []string{"validate-sources", "x"}, root(indexed), 2},
+		{"site with no directory", []string{"build-site"}, root(indexed), 2},
+		{"site it can't read", []string{"build-site", t.TempDir()}, unreadable, 1},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

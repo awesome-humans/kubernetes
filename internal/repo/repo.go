@@ -21,13 +21,18 @@ const (
 	ResearchDir  = "research"
 	TemplatesDir = "templates"
 	SkillsDir    = "skills"
-	Readme       = "README.md"
-	Roster       = "AWESOME-HUMANS.md"
+	AgentsDir    = "agents"
+	DiagramsDir  = "assets/diagrams"
+
+	Readme            = "README.md"
+	Roster            = "AWESOME-HUMANS.md"
+	HouseOpinions     = "HOUSE-OPINIONS.md"
+	AgentInstructions = "AGENTS.md"
 )
 
 // IsRoot reports whether fsys is this repository's root, which holds AGENTS.md and go.mod.
 func IsRoot(fsys fs.FS) bool {
-	return IsFile(fsys, "AGENTS.md") && IsFile(fsys, "go.mod")
+	return IsFile(fsys, AgentInstructions) && IsFile(fsys, "go.mod")
 }
 
 // IsFile reports whether name is a regular file.
@@ -53,12 +58,12 @@ func Read(fsys fs.FS, name string) (string, error) {
 
 // Opinions returns the opinion files, sorted.
 func Opinions(fsys fs.FS) ([]string, error) {
-	return markdownIn(fsys, OpinionsDir)
+	return FilesIn(fsys, OpinionsDir, ".md")
 }
 
 // Research returns the open research topics, sorted.
 func Research(fsys fs.FS) ([]string, error) {
-	return markdownIn(fsys, ResearchDir)
+	return FilesIn(fsys, ResearchDir, ".md")
 }
 
 // Skills returns the names of the directories under skills/, sorted.
@@ -105,14 +110,15 @@ func WithHeader(templates []string) []string {
 	})
 }
 
-func markdownIn(fsys fs.FS, dir string) ([]string, error) {
+// FilesIn returns the files directly under dir with the extension, sorted.
+func FilesIn(fsys fs.FS, dir, ext string) ([]string, error) {
 	entries, err := readDir(fsys, dir)
 	if err != nil {
 		return nil, err
 	}
 	var files []string
 	for _, entry := range entries {
-		if entry.Type().IsRegular() && hasExt(entry.Name(), ".md") {
+		if entry.Type().IsRegular() && hasExt(entry.Name(), ext) {
 			files = append(files, path.Join(dir, entry.Name()))
 		}
 	}

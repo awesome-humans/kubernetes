@@ -21,20 +21,26 @@ const (
 	OptedOut
 )
 
-// Corroborate marks a source that's never the only citation for a claim.
-const Corroborate = "**Corroborate.**"
+// Standings holds every standing, in the order of the roster's tables.
+var Standings = []Standing{Citable, WatchList, OptedOut}
 
+// String returns the standing as sources.json gives it.
+func (s Standing) String() string {
+	return [...]string{"citable", "watch-list", "opted-out"}[s]
+}
+
+// Heading returns how the heading of the standing's table opens. The heading can go on after it.
+func (s Standing) Heading() string {
+	return [...]string{"## Citable", "## Watch list", "## Opted out"}[s]
+}
+
+// The markings that limit how a source is cited.
 const (
-	discoveryOnly = "**Discovery-only.**"
-	notesHeading  = "## Source notes"
+	Corroborate   = "**Corroborate.**"    // Never the only citation for a claim.
+	DiscoveryOnly = "**Discovery-only.**" // Never cited, only followed to its primary source.
 )
 
-// Each table's section opens with one of these headings, which can go on after it.
-var tableHeadings = map[string]Standing{
-	"## Citable":    Citable,
-	"## Watch list": WatchList,
-	"## Opted out":  OptedOut,
-}
+const notesHeading = "## Source notes"
 
 var (
 	// A row's first cell is a bare source ID in backticks.
@@ -108,7 +114,7 @@ func Parse(text string) (Roster, []string) {
 
 	for id, notes := range p.notes {
 		if source, ok := p.sources[id]; ok {
-			source.DiscoveryOnly = strings.Contains(notes.String(), discoveryOnly)
+			source.DiscoveryOnly = strings.Contains(notes.String(), DiscoveryOnly)
 			source.Corroborate = strings.Contains(notes.String(), Corroborate)
 			p.sources[id] = source
 		}
@@ -143,8 +149,8 @@ func (p *parser) openSection(line string) {
 		p.section = inNotes
 		return
 	}
-	for heading, standing := range tableHeadings {
-		if strings.HasPrefix(line, heading) {
+	for _, standing := range Standings {
+		if strings.HasPrefix(line, standing.Heading()) {
 			p.section, p.standing = inTable, standing
 			p.tables = append(p.tables, table{heading: strings.TrimSpace(strings.TrimPrefix(line, "## "))})
 			return

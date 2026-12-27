@@ -76,3 +76,63 @@ func TestSpans(t *testing.T) {
 		})
 	}
 }
+
+func TestCopy(t *testing.T) {
+	const (
+		blocks  = "\n# Title\n\nSourced.\n\n/// house | alice\n\n**House:** Alice's.\n\n///\n\n/// house | bob\n\n**House:** Bob's.\n\n///\n\nMore.\n"
+		opinion = "---\nsources: [house:alice, house:bob, kubernetes-docs]\n---\n" + blocks
+		header  = "# awesome-humans/kubernetes template | sources: house:alice, kubernetes-docs | targets: kubernetes-1.38\n"
+		region  = "spec:\n  # house:alice begin\n  # **House:** x\n  replicas: 3\n  # house:alice end\n"
+	)
+	tests := []struct{ name, file, text, profile, want string }{
+		{
+			"opinion with no profile", "opinions/x.md", opinion, "",
+			"---\nsources: [kubernetes-docs]\n---\n\n# Title\n\nSourced.\n\nMore.\n",
+		},
+		{
+			"opinion for a profile", "opinions/x.md", opinion, "bob",
+			"---\nsources: [house:bob, kubernetes-docs]\n---\n\n# Title\n\nSourced.\n\n/// house | bob\n\n**House:** Bob's.\n\n///\n\nMore.\n",
+		},
+		{
+			"wrapped list", "opinions/x.md",
+			"---\nsources:\n  [\n    house:alice,\n    house:bob,\n    kubernetes-docs,\n  ]\ntargets: [kubernetes-1.38]\n---\n" + blocks, "",
+			"---\nsources: [kubernetes-docs]\ntargets: [kubernetes-1.38]\n---\n\n# Title\n\nSourced.\n\nMore.\n",
+		},
+		{
+			"block list", "opinions/x.md",
+			"---\ntargets: [kubernetes-1.38]\nsources:\n- house:alice\n- house:bob\n- kubernetes-docs\n---\n" + blocks, "",
+			"---\ntargets: [kubernetes-1.38]\nsources: [kubernetes-docs]\n---\n\n# Title\n\nSourced.\n\nMore.\n",
+		},
+		{
+			"template with no profile", "templates/x.yaml", header + region, "",
+			"# awesome-humans/kubernetes template | sources: kubernetes-docs | targets: kubernetes-1.38\nspec:\n",
+		},
+		{
+			"template for a profile", "templates/x.yaml", header + region, "alice",
+			header + "spec:\n  # **House:** x\n  replicas: 3\n",
+		},
+		{
+			"header that names only the profile", "templates/x.yaml",
+			"# awesome-humans/kubernetes template | sources: house:alice\n" + region, "",
+			"# awesome-humans/kubernetes template | sources:\nspec:\n",
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := Copy(test.file, test.text, test.profile); got != test.want {
+				t.Errorf("got  %q\nwant %q", got, test.want)
+			}
+		})
+	}
+}
+
+func TestProfiles(t *testing.T) {
+	text := "# house:bob begin\n# house:bob end\n# house:../.. begin\n# house:../.. end\n# house:alice begin\n# house:alice end\n# house:bob begin\n# house:bob end\n"
+	profiles, findings := Profiles("templates/x.yaml", text)
+	if want := []string{"alice", "bob"}; !slices.Equal(profiles, want) {
+		t.Errorf("profiles = %q, want %q", profiles, want)
+	}
+	if len(findings) != 1 {
+		t.Errorf("findings = %q, want one for ../..", findings)
+	}
+}

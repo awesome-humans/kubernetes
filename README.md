@@ -23,6 +23,10 @@ Every resource records when it was last reviewed against its sources. [agents/me
 
 Every opinion will cite a vetted source: a person or a publication. A source is admitted on its track record: at least two years of sustained writing, with depth, accuracy, and an independent view. Videos, talks, and podcasts are out of scope for now, because an opinion cites text a reader can check. [Admission criteria](https://github.com/awesome-humans/website/blob/main/pages/conventions/admission-criteria.md) has the details.
 
+This diagram shows how a source is admitted and what its standing allows. The admission criteria are canonical over it.
+
+![Source standing: vet-source sorts a candidate into citable, watch list or declined, and a citable source is unmarked, Corroborate or Discovery-only](assets/diagrams/source-standing.svg)
+
 ## House opinions
 
 A house opinion is a preference from experience, not from a vetted source. Each belongs to a house profile, named for the person or organisation that owns it, such as `simon-mckenna`. Each one is a marked block beside the sourced text it changes, and [HOUSE-OPINIONS.md](HOUSE-OPINIONS.md) defines the format and records each one.
@@ -38,14 +42,35 @@ A house opinion is a preference from experience, not from a vetted source. Each 
 ├── go.mod                    ← the Go version and modules the checks build with
 ├── justfile                  ← every local and CI entry point: run just to list them
 ├── agents/                   ← on-demand agent instructions that AGENTS.md indexes
+├── assets/diagrams/          ← generated SVG diagrams: rerun the recipe, never edit by hand
 ├── cmd/checks/               ← this repository's own CI checks, one subcommand each
 └── internal/
     ├── check/                ← one function per check
-    ├── house/                ← finds house blocks and regions
+    ├── citation/             ← removes citations, for the site's citation-free copies
+    ├── diagram/              ← draws the diagrams, one file each
+    ├── house/                ← finds house blocks and regions, and copies a file for one profile
+    ├── markdown/             ← follows fenced code blocks
     ├── metadata/             ← parses YAML frontmatter and template headers
     ├── repo/                 ← lists and reads the repository's files
-    └── roster/               ← parses the roster, and checks its shape
+    ├── roster/               ← parses the roster, and checks its shape
+    └── site/                 ← stages the awesome-humans.net pages
 ```
+
+## Maintenance via skills
+
+Agent skills will apply the opinions in a project, check a project against them, and keep them current. Phase 4 of [PLAN.md](PLAN.md) adds them, and this diagram shows how they'll work together.
+
+Every skill that changes this repository works on its own branch, and its changes land through a pull request that passes CI, gets an agent review, and passes the maintainer's review. The three report-only skills change nothing here. The diagram leaves out `follow-opinions` and `research-topic`, because they only write to the project they run in.
+
+![Maintenance pipeline: each skill except follow-opinions and research-topic, from what starts it, through CI checks, an agent review, and the maintainer's review, to the roster, research, or the opinions and templates; audit-freshness, review-opinions, and review-project only report](assets/diagrams/maintenance-pipeline.svg)
+
+### Research lifecycle
+
+Research is staged, never merged in place. `stage-research` saves the evidence, and `resolve-research` decides what becomes an opinion and deletes the file in the same pull request. A topic on disk is unresolved.
+
+![Research lifecycle: stage-research saves a topic under research/, and resolve-research promotes, discards or partly promotes it](assets/diagrams/research-lifecycle.svg)
+
+A part that waits on an unvetted source stays on disk. It goes back through `resolve-research` if `vet-source` admits the source, and is discarded if not.
 
 ## Repository scripts
 
@@ -56,11 +81,13 @@ A house opinion is a preference from experience, not from a vetted source. Each 
 | `just validate-metadata`     | Every resource under `opinions/`, `research/`, and `templates/` has `targets`, `last-reviewed`, and `sources`, with an ISO 8601 date and a sorted `sources` list                                                                                                                                                                                                      |
 | `just validate-sources`      | Every source ID in `opinions/` and `templates/` is on the roster in `AWESOME-HUMANS.md` and is citable. Each `house:<profile>` ID has a house block or region of that profile, and every house opinion sits inside one. The roster tables and notes sections are sorted by ID, no ID appears twice, every notes section matches a row, and the Citable count is right |
 | `just validate-readme-index` | This README lists every opinion and skill, and lists nothing that doesn't exist. Scope is sorted by title, the layout tree by file name, and the skills table by skill name                                                                                                                                                                                           |
+| `just check-diagrams`        | The SVG diagrams in `assets/diagrams/` match the code that draws them. It redraws them first, as `just export-diagrams` does                                                                                                                                                                                                                                          |
+| `just build-site`            | Every page and link in the `/kubernetes/` section of awesome-humans.net resolves. It stages the pages in `<out>/kubernetes/`, `build/site/` by default, to the [staging contract](https://github.com/awesome-humans/website#staging-contract)                                                                                                                         |
 | `just links`                 | Every link in the repository resolves, with the settings in `lychee.toml`. CI runs it on every pull request and weekly                                                                                                                                                                                                                                                |
 
-`just verify` runs every offline check CI runs, in one command. The link check is left out, because lychee is a separate binary and depends on third-party hosts. `just` with no arguments lists every recipe.
+`just verify` runs every offline check CI runs, in one command. It fails until you commit any diagram it redraws. The link check is left out, because lychee is a separate binary and depends on third-party hosts. `just` with no arguments lists every recipe.
 
-Every content check exits 0 when clean, 1 for findings, and 2 when it isn't run from the repository root.
+Every recipe that runs `cmd/checks` exits 0 when clean, 1 for findings or a file it can't read or write, and 2 when it isn't run from the repository root.
 
 ## Acknowledgement
 
