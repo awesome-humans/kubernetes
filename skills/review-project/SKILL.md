@@ -123,28 +123,53 @@ function scan(line, value) {
     readable = 1
   }
 }
+function identify(line, indent) {
+  if (line ~ /^[^ \t#-]/) in_metadata = (line ~ /^metadata:[ \t\r]*$/)
+  if (line ~ /^kind: *["\047]?[A-Za-z0-9]+["\047]?[ \t\r]*$/) kind = word(line)
+  if (!in_metadata || !match(line, /^ +[^ #]/)) return
+  indent = RLENGTH
+  if (!metadata_indent) metadata_indent = indent
+  if (indent != metadata_indent) return
+  if (line ~ /^ +name: *["\047]?[a-z0-9.:-]+["\047]?[ \t\r]*$/) name = word(line)
+  if (line ~ /^ +namespace: *["\047]?[a-z0-9-]+["\047]?[ \t\r]*$/) namespace = word(line)
+}
+function word(line) {
+  sub(/^ *[a-z]+: */, "", line)
+  gsub(/["\047 \t\r]/, "", line)
+  return line
+}
 function flush_document() {
+  if (content) number++
   if (readable && !unsafe) printf "%s", document
-  else if (content) print "# REMOVED, not reviewed: a document with a Secret or an unreadable kind" source
-  document = source = ""
-  readable = unsafe = content = 0
+  else if (content) print "# REMOVED, not reviewed: document " number ", " (kind ? kind : "unreadable kind") " " (namespace ? namespace "/" : "") (name ? name : "(no readable name)") source
+  document = source = kind = name = namespace = ""
+  readable = unsafe = content = in_metadata = metadata_indent = 0
 }
 /^---([ \t\r]|$)/ { flush_document() }
 /^# Source: [A-Za-z0-9_.\/-]+\r?$/ { source = ", from " $3; sub(/\r/, "", source) }
 !/^(---)?[ \t\r]*$/ && !/^# Source: / { content = 1 }
-{ document = document $0 "\n"; scan($0) }
+{ document = document $0 "\n"; scan($0); identify($0) }
 END { flush_document() }
 ```
 
-It removes a whole YAML or JSON document when a `kind` anywhere in it is `Secret`, or isn't one plain or quoted word on the same line. So it also removes some that hold no Secret, such as a Gateway that refers to a certificate, or a custom resource definition. A comment marks each one. Read the source of a document that only refers to a Secret, and list every other removed document in the report as not reviewed.
+It removes a whole YAML or JSON document when a `kind` anywhere in it is `Secret`, or isn't one plain or quoted word on the same line. So it also removes some that hold no Secret, such as a Gateway that refers to a certificate, or a custom resource definition. A comment marks each one, with its position, and its kind, namespace, and name where the filter can read them. The comment stays the same when the document's content changes, so two renders can't show a change in it. Read the source of a document that only refers to a Secret, and list every other removed document in the report as not reviewed.
 
 **Check these before you render:**
 
 - **Look for remote references,** because Kustomize fetches them without asking and has no offline option. Start at the overlay, and follow each local directory it loads. Read every `kustomization.yaml`, `kustomization.yml`, and `Kustomization`:
   - Check every field that loads something: `resources`, `components`, the deprecated `bases`, `crds`, `configurations`, `openapi`, `generators`, `transformers`, `validators`, `helmCharts`, the files that `configMapGenerator` and `secretGenerator` list, and each file or `path` under `patches`, `patchesStrategicMerge`, `patchesJson6902`, and `replacements`.
+  - Read every entry under `generators`, `transformers`, and `validators` too, whether it's a file, a directory, or YAML written inline. Kustomize runs its built-in plugins without a flag, and one can load an address of its own, such as a `PatchTransformer` with a `path` or a `ConfigMapGenerator` with `files`. Check every value in it that names a file, a directory, or an address, as you check a field above.
   - Treat an entry as remote unless it's a file or directory that exists inside the target. An address needs no `https://`: `github.com/<owner>/<repo>` and `git@<host>:<path>` are remote too.
   - If an entry is remote, or you aren't sure what a field loads, ask the user before you build. Without an answer, review the local files, and list the overlay as not rendered.
-- **Look for symbolic links,** because Helm follows one out of the chart and can render the file it points at. Run `find <chart-directory> -type l`, and `realpath` on each link it finds, on the chart directory, and on every values file. If one resolves to a path outside the target, don't render the chart, and list it as not rendered.
+- **Look for symbolic links,** because Helm follows one out of the chart, even through a linked directory, and can render the file it points at. This lists every link in the target that leaves it or doesn't resolve:
+
+  ```sh
+  root="$(realpath <target-root>)"
+  find "$root" -type l -exec sh -c 'case "$(realpath "$1")/" in "$2"/*) ;; *) echo "$1" ;; esac' _ {} "$root" \;
+  ```
+
+  Don't render an overlay or chart that could reach a listed link, directly or through another link, and list it as not rendered. If you aren't sure whether it could, don't render it. Pass only charts and values files inside the target.
+
 - **Look for missing dependencies.** A chart with a dependency in `Chart.yaml` that isn't in `charts/` doesn't render. `helm dependency build` downloads it and writes to the chart's directory, so ask the user first, and run it in a scratch copy. Without an answer, review the local files, and list the chart as not rendered.
 
 **Then render, in Bash or Zsh,** with a directory of its own for each render. Two overlays or charts often share a name such as `prod`, and a shared file would keep only the last. Use the overlay's or chart's path from the target's root:
