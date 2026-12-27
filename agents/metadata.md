@@ -22,10 +22,7 @@ A `research/` topic has no status field. Promoting or discarding a topic deletes
 
 Rules:
 
-- **Move `last-reviewed` to a later date only after you verify the content against its sources.** The date is the earliest one on which any sourced claim in the file was last checked:
-  - **You checked every sourced claim in the file:** Use today's date.
-  - **You checked only some, or added only a house block:** Leave the date as it is.
-  - **You brought in claims without checking them again,** from a research topic or another file: Compare that file's `last-reviewed` with this one's, and use the earlier. A new file takes the earliest date among the files its claims came from.
+- **Update `last-reviewed` only after you verify the content against its sources.**
 - **Use `sources` IDs that exist in `AWESOME-HUMANS.md`,** either in the roster tables or as a house profile's reserved `house:<profile>` ID.
   - The `**Discovery-only.**` and `**Corroborate.**` markings go in a source's section under `## Source notes`, not in its table row.
   - In `opinions/` and `templates/`, the source must also be citable. A watch-list source or a `**Discovery-only.**` source is rejected.

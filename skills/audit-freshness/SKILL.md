@@ -80,7 +80,7 @@ Report each file with no inbound links as a pruning candidate. Nothing on the we
 ### Templates
 
 - **Templates match the opinions.** If an opinion names a field, value, policy, or tool, and its template leaves it out, that's a finding. People copy `templates/`, so a gap ships the advice without the setting.
-- **Templates pass the strict dry run.** Run it on each template, as the default copy and as each house profile's, on every declared target, as [agents/writing-opinions.md](../../agents/writing-opinions.md) describes. Use a throwaway cluster of your own, never the current `kubectl` context. No recipe or workflow does this until phase 6 of [PLAN.md](../../PLAN.md). Without a throwaway cluster, report each template as "not verified", never as passing.
+- **Templates pass the strict dry run.** Run it on each template, as the default copy and as each house profile's, on every declared target, as [agents/writing-opinions.md](../../agents/writing-opinions.md) describes. If a template is a kustomization, build it with Kustomize first, and run the dry run on the result. Use a throwaway cluster of your own, never the current `kubectl` context. No recipe or workflow does this until phase 6 of [PLAN.md](../../PLAN.md). Without a throwaway cluster, report each template as "not verified", never as passing.
 
 ## Steps
 

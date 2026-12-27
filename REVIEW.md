@@ -35,7 +35,7 @@ Report at most five Nits per review, the ones a reader would notice first. Writi
 ## Always check
 
 - An opinion and every template that encodes it change in the same pull request.
-- `last-reviewed` moves to a later date only where the content was checked against its sources in the same pull request. It moves to an earlier one when the change brings in claims last checked before it, as `agents/metadata.md` describes.
+- `last-reviewed` changes only where the content was checked against its sources in the same pull request.
 - A transition note says what ends it and closes with `**Review by YYYY-MM-DD.**`, and the date is in the future.
 - An opinion gives one recommendation. A second option gets at most one line on the cost that rules it out. The exception is a comparison of tools that no citable source chooses between, as `AGENTS.md` describes.
 - A pull request that changes something a diagram shows, such as what starts a skill, its branch, its gates, or where its output lands, also updates the diagram in `internal/diagram/`. A change that no diagram shows doesn't need one.
