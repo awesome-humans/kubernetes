@@ -31,7 +31,7 @@ These sources in [AWESOME-HUMANS.md](AWESOME-HUMANS.md) are expected to support 
 | Upgrades           | Clusters | `robert-wimmer`, `denis-germain`                     |
 | Admission policy   | Clusters | `denis-germain`, `learnkube`, `rory-mccune`          |
 | Access and tenancy | Clusters | `rory-mccune`, `learnkube`                           |
-| Backup             | Clusters | `linux-notes`, `robert-melcher`                      |
+| Backup             | Clusters | `linux-notes`                                        |
 | GitOps             | Clusters | `kostis-kapelonis`, and a comparison for the tool    |
 | Network plugins    | Clusters | A comparison, with `denis-germain` and `rory-mccune` |
 
@@ -39,7 +39,7 @@ Three topics have weak support:
 
 - **Configuration:** no citable source argues for Helm over Kustomize. `matt-farina` does, from the watch list, so the comparison rests on facts from each tool's documentation.
 - **CI:** the one comparison of validation tools is from 2020, so the choice of tool needs a new comparison.
-- **Backup:** nothing covers Velero in depth.
+- **Backup:** it rests on `linux-notes` and the documentation, and nothing covers Velero in depth.
 
 Add another candidate only when it fills a gap or replaces one.
 

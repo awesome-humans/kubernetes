@@ -8,8 +8,8 @@ To propose a source, [suggest it for vetting](https://github.com/awesome-humans/
 
 Every awesome-humans ecosystem admits a source by the same rules, in [awesome-humans/website: Admission criteria](https://github.com/awesome-humans/website/blob/main/pages/conventions/admission-criteria.md). Read it before you vet a source or cite one. It defines the track record a source needs, the reserved `house:` prefix, the `**Discovery-only.**` and `**Corroborate.**` markings, and the references an opinion can link without vetting. This roster applies them this way:
 
-- **Independence:** `brian-grant`, `john-howard`, `kostis-kapelonis`, and `learnkube` each record a usage limit under [Source notes](#source-notes). `robert-melcher` and `rory-mccune` each record a conflict, where an opinion might recommend a service or product that they or their employer sell.
-- **Dormancy:** Only writing about Kubernetes counts. `colin-breck` and `matt-farina` still publish, but on other subjects, so they're on the watch list.
+- **Independence:** `brian-grant`, `john-howard`, `kostis-kapelonis`, and `learnkube` each record a usage limit under [Source notes](#source-notes). `rory-mccune` records a conflict, where an opinion might recommend a product that their employer sells.
+- **Dormancy:** Only writing about Kubernetes counts. `colin-breck`, `matt-farina`, and `robert-melcher` still publish, but on other subjects, so they're on the watch list.
 
 ### How the roster is organised
 
@@ -24,7 +24,7 @@ Every awesome-humans ecosystem admits a source by the same rules, in [awesome-hu
 
 Every source here meets all four criteria. The `Since` column shows the length of each record, and any independence concern, conflict of interest, or usage limit is in the source's section under [Source notes](#source-notes).
 
-The table lists 11 sources: 8 people and 3 publications.
+The table lists 10 sources: 7 people and 3 publications.
 
 | id                 | Kind        | Source                                                                                                                                   | Focus                                                                  | Since |
 | ------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----- |
@@ -36,7 +36,6 @@ The table lists 11 sources: 8 people and 3 publications.
 | `kubernetes-docs`  | publication | [Kubernetes documentation](https://kubernetes.io/docs/)                                                                                  | Official documentation: concepts, tasks, API reference, good practices | 2016  |
 | `learnkube`        | publication | [LearnKube](https://learnkube.com/blog), formerly Learnk8s                                                                               | Resources, graceful shutdown, packet flow, RBAC, manifest validation   | 2018  |
 | `linux-notes`      | person      | [Evgheni: The Linux Notes](https://thelinuxnotes.com/)                                                                                   | etcd and control plane recovery, Longhorn, volume snapshots            | 2022  |
-| `robert-melcher`   | person      | [Robert Melcher: merox](https://merox.dev/blog/)                                                                                         | Backup and restore: Longhorn volumes, offsite copies                   | 2024  |
 | `robert-wimmer`    | person      | [Robert Wimmer: TauCeti blog](https://www.tauceti.blog/)                                                                                 | Upgrade notes for each minor version, self-managed clusters            | 2018  |
 | `rory-mccune`      | person      | [Rory McCune: Raesene's Ramblings](https://raesene.github.io/) and posts on [Datadog Security Labs](https://securitylabs.datadoghq.com/) | Cluster and workload security, RBAC, authentication, network policy    | 2016  |
 
@@ -44,11 +43,12 @@ The table lists 11 sources: 8 people and 3 publications.
 
 A watch-list source is never cited. `just validate-sources` rejects a watch-list ID in any `sources:` list, however good the back catalogue. Use these sources for discovery and cross-checking: follow a claim you find here to a citable source, and cite that. `vet-source` re-evaluates them when a blocker might have cleared.
 
-| id               | Kind   | Source                                                      | Focus                                   | Since |
-| ---------------- | ------ | ----------------------------------------------------------- | --------------------------------------- | ----- |
-| `colin-breck`    | person | [Colin Breck](https://blog.colinbreck.com/)                 | Liveness, readiness, and startup probes | 2018  |
-| `matt-farina`    | person | [Matt Farina: Code Engineered](https://codeengineered.com/) | Helm, from a maintainer                 | 2016  |
-| `yurii-rochniak` | person | [Yurii Rochniak: YR's Blog](https://grem1.in/)              | Testing Helm charts in CI               | 2019  |
+| id               | Kind   | Source                                                      | Focus                                                | Since |
+| ---------------- | ------ | ----------------------------------------------------------- | ---------------------------------------------------- | ----- |
+| `colin-breck`    | person | [Colin Breck](https://blog.colinbreck.com/)                 | Liveness, readiness, and startup probes              | 2018  |
+| `matt-farina`    | person | [Matt Farina: Code Engineered](https://codeengineered.com/) | Helm, from a maintainer                              | 2016  |
+| `robert-melcher` | person | [Robert Melcher: merox](https://merox.dev/blog/)            | Backup and restore: Longhorn volumes, offsite copies | 2024  |
+| `yurii-rochniak` | person | [Yurii Rochniak: YR's Blog](https://grem1.in/)              | Testing Helm charts in CI                            | 2019  |
 
 ## Named references
 
@@ -202,16 +202,15 @@ Blocked on dormancy: the latest Kubernetes post is from 2025-11-19, and the 2026
 - **Use:** For the case in favour of Helm, to follow to a citable source.
 - **Re-evaluate:** On a new post about Helm.
 
-### `robert-melcher`: Citable, **Corroborate.**
+### `robert-melcher`: Watch list
 
-Citable on backup and restore, beside another source: the posts are tested procedures from a homelab, with little on how other setups differ.
+Dormant on Kubernetes: the latest post is from 2025-10-27.
 
-- **Longevity:** Posts since [2024-03-06](https://merox.dev/blog/kubernetes-media-server/), with the latest from 2026-12-26.
-  The latest on Kubernetes is from 2025-10-27, and the backup writing continues.
+- **Dormancy:** The blog is active, with a post from 2026-12-26, and still covers backups, but not of a cluster.
 - **Depth:** ["Restoring from Longhorn Backups"](https://merox.dev/blog/longhorn-backup-restore/) restores six applications, and says which controllers undo a manual scale-down.
-- **Accuracy:** That post has a dated update that says what changed in the setup since.
 - **Conflict of interest:** Sells [server and backup work](https://merox.dev/work-with-me/) to small companies.
-- **Re-evaluate:** If no Kubernetes post follows by 2027-10-27.
+- **Use:** For the steps a restore needs. Cite `linux-notes` or `kubernetes-docs`.
+- **Re-evaluate:** On a new Kubernetes post.
 
 ### `robert-wimmer`: Citable, **Corroborate.**
 
@@ -248,6 +247,6 @@ Blocked on longevity: about one Kubernetes post a year since 2019, with three ga
 <!-- prettier-ignore -->
 | Date | Decision | Detail |
 | --- | --- | --- |
-| 2026-12-27 | Admitted the first 11 sources | All 11 have at least two years of writing, with posts in 2026. `robert-melcher` and `robert-wimmer` are marked `**Corroborate.**`, because their depth is thin |
-| 2026-12-27 | Watch-listed `colin-breck`, `matt-farina`, and `yurii-rochniak` | The first two have written nothing on Kubernetes for over a year. The third has three gaps of over a year |
+| 2026-12-27 | Admitted the first 10 sources | All 10 have at least two years of writing, with posts in 2026. `robert-wimmer` is marked `**Corroborate.**`, because its depth is thin |
+| 2026-12-27 | Watch-listed `colin-breck`, `matt-farina`, `robert-melcher`, and `yurii-rochniak` | The first three have written nothing on Kubernetes for over a year. The fourth has three gaps of over a year |
 | 2026-12-27 | Named two repositories as references (no roster change) | `kubernetes/enhancements` and `kubernetes/kubernetes` can support a reference fact, or corroborate a roster-sourced claim. `kubernetes/website` stays part of `kubernetes-docs` and `kubernetes-blog` |
