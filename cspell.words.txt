@@ -14,6 +14,7 @@ Germain
 gofmt
 Greptile
 ITNEXT
+Jsonnet
 Kapelonis
 katex
 Kostis
@@ -22,6 +23,7 @@ Learnk
 lifecycles
 Liveness
 llms
+lookups
 lycheecache
 lycheeverse
 mccune
@@ -42,6 +44,7 @@ unreviewed
 unsourced
 unvetted
 Velero
+vendored
 Wayback
 Yurii
 zizmor

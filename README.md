@@ -62,25 +62,29 @@ A house opinion is a preference from experience, not from a vetted source. Each 
 
 ## Maintenance via skills
 
-Agent skills keep the opinions current. They follow the [Agent Skills specification](https://agentskills.io/specification), so any compliant agent can run them. Each skill is a directory under [`skills/`](skills) with a `SKILL.md` file.
+Agent skills apply the opinions in a project, check a project against them, and keep them current. `follow-opinions` applies the opinions while your agent writes manifests in your own project, `review-project` checks that project's files, and `research-topic` answers a Kubernetes question from the opinions and their sources. The others maintain this repository. None of them changes a cluster or reads a Secret from one. They follow the [Agent Skills specification](https://agentskills.io/specification), so any compliant agent can run them. Each skill is a directory under [`skills/`](skills) with a `SKILL.md` file.
 
-The rest of phase 4 in [PLAN.md](PLAN.md) adds four more. `follow-opinions` will apply the opinions in your own project, `review-project` will check a project against them, `research-topic` will answer a Kubernetes question from them, and `refresh-kubernetes-versions` will move them to each new minor version. **Review by 2027-03-31.**
+Until phase 6 of [PLAN.md](PLAN.md) adds the first opinion, `follow-opinions` and `review-project` have nothing to apply, and say so. To run a skill, clone this repository and ask your agent for the skill by name. Phase 5 publishes the three project skills on awesome-humans.net. **Review by 2027-03-31.**
 
 The skills split work by cost. Lower-cost worker agents run the web searches and source scans in parallel. The strongest available model is the editor, and only the editor writes to the opinions and templates.
 
-Every skill that changes this repository works on its own branch, and its changes land through a pull request that passes CI, gets an agent review, and passes the maintainer's review. The three report-only skills change nothing here. The diagram leaves out `follow-opinions` and `research-topic`, because they only write to the project they run in. Each `SKILL.md` is canonical over this diagram.
+Every skill that changes this repository works on its own branch, and its changes land through a pull request that passes CI, gets an agent review, and passes the maintainer's review. The three report-only skills change nothing here. `follow-opinions` writes only to the project it runs in, and `research-topic` writes there only when asked, so the diagram leaves both out. Each `SKILL.md` is canonical over this diagram.
 
 ![Maintenance pipeline: each skill except follow-opinions and research-topic, from what starts it, through CI checks, an agent review, and the maintainer's review, to the roster, research, or the opinions and templates; audit-freshness, review-opinions, and review-project only report](assets/diagrams/maintenance-pipeline.svg)
 
-| Skill                                                        | Purpose                                                                                     |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| [`audit-freshness`](skills/audit-freshness/SKILL.md)         | Report resources whose `last-reviewed` date or target version has drifted past tolerance    |
-| [`harvest-sources`](skills/harvest-sources/SKILL.md)         | Scan the awesome-humans sources for new posts, and add notable guidance to the opinions     |
-| [`resolve-research`](skills/resolve-research/SKILL.md)       | Resolve a saved research topic by weaving it into the opinions and templates, or discard it |
-| [`review-opinions`](skills/review-opinions/SKILL.md)         | Check that the opinions and templates agree with their cited sources and with each other    |
-| [`stage-research`](skills/stage-research/SKILL.md)           | Research a Kubernetes topic, and save it under `research/` with citations                   |
-| [`vet-source`](skills/vet-source/SKILL.md)                   | Evaluate a candidate source against the track-record criteria and admit or decline          |
-| [`weave-house-opinion`](skills/weave-house-opinion/SKILL.md) | Weave a house profile's opinion into the opinions and templates, visibly marked as House    |
+| Skill                                                                        | Purpose                                                                                          |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [`audit-freshness`](skills/audit-freshness/SKILL.md)                         | Report resources whose `last-reviewed` date or target version has drifted past tolerance         |
+| [`follow-opinions`](skills/follow-opinions/SKILL.md)                         | Apply the opinions and templates while writing or changing manifests in a project                |
+| [`harvest-sources`](skills/harvest-sources/SKILL.md)                         | Scan the awesome-humans sources for new posts, and add notable guidance to the opinions          |
+| [`refresh-kubernetes-versions`](skills/refresh-kubernetes-versions/SKILL.md) | Detect new minor versions and ones past their end of life, and update the opinions and templates |
+| [`research-topic`](skills/research-topic/SKILL.md)                           | Answer a Kubernetes question from the opinions and vetted sources, citing each claim             |
+| [`resolve-research`](skills/resolve-research/SKILL.md)                       | Resolve a saved research topic by weaving it into the opinions and templates, or discard it      |
+| [`review-opinions`](skills/review-opinions/SKILL.md)                         | Check that the opinions and templates agree with their cited sources and with each other         |
+| [`review-project`](skills/review-project/SKILL.md)                           | Check an external project's manifests against the opinions and templates, and report deviations  |
+| [`stage-research`](skills/stage-research/SKILL.md)                           | Research a Kubernetes topic, and save it under `research/` with citations                        |
+| [`vet-source`](skills/vet-source/SKILL.md)                                   | Evaluate a candidate source against the track-record criteria and admit or decline               |
+| [`weave-house-opinion`](skills/weave-house-opinion/SKILL.md)                 | Weave a house profile's opinion into the opinions and templates, visibly marked as House         |
 
 ### Research lifecycle
 
@@ -92,9 +96,7 @@ A part that waits on an unvetted source stays on disk. It goes back through `res
 
 ### Release watch automation
 
-The [`Kubernetes release watch`](.github/workflows/kubernetes-release-watch.yml) workflow compares Kubernetes' own release data with the snapshot in [`.github/state/kubernetes-releases.json`](.github/state/kubernetes-releases.json) every day. The snapshot holds the latest stable minor version, and each supported one with its end-of-life date. When it changes, the workflow opens a pull request that updates only the snapshot. That pull request is the cue to run the `refresh-kubernetes-versions` skill. A patch release doesn't open one, because opinions target a minor version.
-
-Phase 4 of [PLAN.md](PLAN.md) adds the `refresh-kubernetes-versions` skill. **Review by 2027-03-31.**
+The [`Kubernetes release watch`](.github/workflows/kubernetes-release-watch.yml) workflow compares Kubernetes' own release data with the snapshot in [`.github/state/kubernetes-releases.json`](.github/state/kubernetes-releases.json) every day. The snapshot holds the latest stable minor version, and each supported one with its end-of-life date. When it changes, the workflow opens a pull request that updates only the snapshot. That pull request is the cue to run the [`refresh-kubernetes-versions`](skills/refresh-kubernetes-versions/SKILL.md) skill. A patch release doesn't open one, because opinions target a minor version.
 
 The [`Harvest reminder`](.github/workflows/harvest-reminder.yml) workflow opens a `Harvest due` issue, which is the cue to run the [`harvest-sources`](skills/harvest-sources/SKILL.md) skill.
 

@@ -17,8 +17,6 @@ Collect what the vetted sources have published since the last scan, and update t
 
 "This repository" in this skill means [awesome-humans/kubernetes](https://github.com/awesome-humans/kubernetes). Run the skill in a checkout, where each path in it, such as `opinions/` or `templates/`, is relative to the repository's root.
 
-[PLAN.md](../../PLAN.md) adds what isn't here yet: `refresh-kubernetes-versions` in phase 4, and `opinions/` and `templates/` in phase 6. **Review by 2027-03-31.**
-
 ## Orchestration
 
 As [agents/orchestration.md](../../agents/orchestration.md) describes, fan the per-source scans in step 3, and the citation checks in step 6, out to worker agents. Only the editor triages their findings and edits `opinions/`, `templates/`, and `research/`.
