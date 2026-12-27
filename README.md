@@ -54,6 +54,7 @@ A house opinion is a preference from experience, not from a vetted source. Each 
     ├── house/                ← finds house blocks and regions, and copies a file for one profile
     ├── markdown/             ← follows fenced code blocks
     ├── metadata/             ← parses YAML frontmatter and template headers
+    ├── release/              ← records the supported Kubernetes versions, for the release watch
     ├── repo/                 ← lists and reads the repository's files
     ├── roster/               ← parses the roster, and checks its shape
     └── site/                 ← stages the awesome-humans.net pages
@@ -89,6 +90,12 @@ Research is staged, never merged in place. [`stage-research`](skills/stage-resea
 
 A part that waits on an unvetted source stays on disk. It goes back through `resolve-research` if `vet-source` admits the source, and is discarded if not.
 
+### Release watch automation
+
+The [`Kubernetes release watch`](.github/workflows/kubernetes-release-watch.yml) workflow compares Kubernetes' own release data with the snapshot in [`.github/state/kubernetes-releases.json`](.github/state/kubernetes-releases.json) every day. The snapshot holds the latest stable minor version, and each supported one with its end-of-life date. When it changes, the workflow opens a pull request that updates only the snapshot. That pull request is the cue to run the `refresh-kubernetes-versions` skill, which phase 4 of [PLAN.md](PLAN.md) adds. A patch release doesn't open one, because opinions target a minor version.
+
+The [`Harvest reminder`](.github/workflows/harvest-reminder.yml) workflow opens a `Harvest due` issue, which is the cue to run the `harvest-sources` skill. It runs only by hand until phase 6 of [PLAN.md](PLAN.md) schedules it monthly.
+
 ## Repository scripts
 
 [`cmd/checks`](cmd/checks) holds the content checks as one Go command, with one subcommand each, and the [`justfile`](justfile) runs them. `just validate-skills` runs a separate Python tool. CI calls the same recipes, so a check runs the same way everywhere.
@@ -101,6 +108,7 @@ A part that waits on an unvetted source stays on disk. It goes back through `res
 | `just validate-readme-index` | This README lists every opinion and skill, and lists nothing that doesn't exist. Scope is sorted by title, the layout tree by file name, and the skills table by skill name                                                                                                                                                                                                              |
 | `just check-diagrams`        | The SVG diagrams in `assets/diagrams/` match the code that draws them. It redraws them first, as `just export-diagrams` does                                                                                                                                                                                                                                                             |
 | `just build-site`            | Every page and link in the `/kubernetes/` section of awesome-humans.net resolves. It stages the pages in `<out>/kubernetes/`, `build/site/` by default, to the [staging contract](https://github.com/awesome-humans/website#staging-contract)                                                                                                                                            |
+| `just snapshot-releases`     | The release data from Kubernetes parses, and lists at least three supported minor versions in a row. It then rewrites `.github/state/kubernetes-releases.json`, and `just verify` leaves it out because it downloads the data                                                                                                                                                            |
 | `just links`                 | Every link in the repository resolves, with the settings in `lychee.toml`. CI runs it on every pull request and weekly                                                                                                                                                                                                                                                                   |
 
 `just verify` runs every offline check CI runs, in one command. It fails until you commit any diagram it redraws. The link check is left out, because lychee is a separate binary and depends on third-party hosts. `just` with no arguments lists every recipe.
