@@ -28,11 +28,12 @@ func Metadata(fsys fs.FS) (Report, error) {
 		return Report{}, err
 	}
 
-	templates, err := repo.HeaderTemplates(fsys)
+	templates, err := repo.Templates(fsys)
 	if err != nil {
 		return Report{}, err
 	}
-	report.addIfEmpty(fsys, repo.TemplatesDir, "files with a comment header", templates)
+	report.addIfEmpty(fsys, repo.TemplatesDir, "files", templates)
+	templates = repo.WithHeader(templates)
 
 	kinds := []struct {
 		names     []string
@@ -69,6 +70,17 @@ func (r *Report) checkFields(name string, fields metadata.Fields, forbidden []st
 	for _, field := range []string{"targets", "last-reviewed", "sources"} {
 		if fields[field].IsEmpty() {
 			r.add("%s: missing or empty metadata field '%s'", name, field)
+		}
+	}
+	for _, field := range []string{"targets", "sources"} {
+		value := fields[field]
+		if value.IsEmpty() {
+			continue // Reported above.
+		}
+		if ids := value.IDs(); value.Kind == metadata.Other {
+			r.add("%s: '%s' must be a list", name, field)
+		} else if len(ids) == 0 || slices.Contains(ids, "") {
+			r.add("%s: '%s' has an empty item", name, field)
 		}
 	}
 	for _, field := range forbidden {

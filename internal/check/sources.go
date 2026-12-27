@@ -56,7 +56,7 @@ func (r *Report) citingFiles(fsys fs.FS) ([]citing, error) {
 	if err != nil {
 		return nil, err
 	}
-	templates, err := repo.HeaderTemplates(fsys)
+	templates, err := repo.Templates(fsys)
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +78,7 @@ func (r *Report) citingFiles(fsys fs.FS) ([]citing, error) {
 		}
 		files = append(files, citing{name: name, text: text, ids: sources.IDs()})
 	}
-	for _, name := range templates {
+	for _, name := range repo.WithHeader(templates) {
 		text, err := repo.Read(fsys, name)
 		if err != nil {
 			return nil, err

@@ -17,6 +17,13 @@ func TestReadNormalisesLineEndings(t *testing.T) {
 	}
 }
 
+func TestWithHeaderLeavesOutJSON(t *testing.T) {
+	templates := []string{"templates/deployment.yaml", "templates/schema.JSON"}
+	if got, want := WithHeader(templates), []string{"templates/deployment.yaml"}; !slices.Equal(got, want) {
+		t.Errorf("WithHeader(%q) = %q, want %q", templates, got, want)
+	}
+}
+
 func TestListsSkipWhatIsNotAResource(t *testing.T) {
 	fsys := fstest.MapFS{
 		"opinions/security.md":            {},
@@ -37,7 +44,7 @@ func TestListsSkipWhatIsNotAResource(t *testing.T) {
 		{"Opinions", func() ([]string, error) { return Opinions(fsys) }, []string{"opinions/ci.md", "opinions/security.md"}},
 		{"Research", func() ([]string, error) { return Research(fsys) }, nil},
 		{"Skills", func() ([]string, error) { return Skills(fsys) }, []string{"vet-source"}},
-		{"HeaderTemplates", func() ([]string, error) { return HeaderTemplates(fsys) }, []string{"templates/base/.kube-linter.yml", "templates/deployment.yaml"}},
+		{"Templates", func() ([]string, error) { return Templates(fsys) }, []string{"templates/base/.kube-linter.yml", "templates/deployment.yaml", "templates/schema.json"}},
 	}
 	for _, test := range tests {
 		got, err := test.list()

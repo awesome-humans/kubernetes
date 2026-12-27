@@ -83,12 +83,22 @@ func TestMetadata(t *testing.T) {
 		{"valid", valid, nil},
 		{"empty directories", files{"opinions/": "", "templates/": ""}, []string{
 			"no markdown files found under opinions/",
-			"no files with a comment header found under templates/",
+			"no files found under templates/",
 		}},
 		{"missing and empty fields", replace("targets: [kubernetes-1.38]\nlast-reviewed: 2026-12-27", "targets: []"), []string{
 			"opinions/security.md: missing or empty metadata field 'targets'",
 			"opinions/security.md: missing or empty metadata field 'last-reviewed'",
 		}},
+		{"targets that name nothing", valid.with(files{
+			"opinions/a.md":      strings.Replace(validOpinion, "[kubernetes-1.38]", "{}", 1),
+			"opinions/b.md":      strings.Replace(validOpinion, "[kubernetes-1.38]", "[null]", 1),
+			"templates/job.yaml": strings.Replace(validTemplate, "kubernetes-1.38", ",", 1),
+		}), []string{
+			"opinions/a.md: 'targets' must be a list",
+			"opinions/b.md: 'targets' has an empty item",
+			"templates/job.yaml: 'targets' has an empty item",
+		}},
+		{"only a JSON template", files{"templates/values.json": "{}"}, nil},
 		{"relative date", replace("2026-12-27", "yesterday"), []string{"opinions/security.md: 'last-reviewed' is 'yesterday', not an ISO 8601 date (YYYY-MM-DD)"}},
 		{"impossible date", replace("2026-12-27", "2026-02-30"), []string{"opinions/security.md: 'last-reviewed' is '2026-02-30', not an ISO 8601 date (YYYY-MM-DD)"}},
 		{"list of dates", replace("2026-12-27", "[2026-12-27]"), []string{"opinions/security.md: 'last-reviewed' isn't a single ISO 8601 date (YYYY-MM-DD)"}},
@@ -180,6 +190,9 @@ func TestReadmeIndex(t *testing.T) {
 			"README.md: Scope has no bullet linking to opinions/ci.md: add one when adding an opinion",
 			"README.md: Repository layout tree doesn't list opinions/ci.md",
 			"README.md: 'Maintenance via skills' table has no row for `harvest-sources`",
+		}},
+		{"opinion linked only from an unused definition and a bullet's text", replace("- **[Security](opinions/security.md):** contexts\n- **Clusters:** covered above\n", "- **Clusters:** see [Security](opinions/security.md)\n\n[security]: opinions/security.md\n"), []string{
+			"README.md: Scope has no bullet linking to opinions/security.md: add one when adding an opinion",
 		}},
 		{"stale opinion", without("opinions/resources.md"), []string{
 			"README.md: Scope links to opinions/resources.md, which no longer exists: drop or repoint the bullet",

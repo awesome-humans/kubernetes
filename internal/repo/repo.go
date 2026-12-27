@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"slices"
 	"strings"
 )
 
@@ -75,9 +76,8 @@ func Skills(fsys fs.FS) ([]string, error) {
 	return names, nil
 }
 
-// HeaderTemplates returns the files under templates/ that have a comment header, sorted. That's
-// every file but JSON, which has no comment syntax (agents/metadata.md).
-func HeaderTemplates(fsys fs.FS) ([]string, error) {
+// Templates returns every file under templates/, sorted.
+func Templates(fsys fs.FS) ([]string, error) {
 	if !IsDir(fsys, TemplatesDir) {
 		return nil, nil
 	}
@@ -86,7 +86,7 @@ func HeaderTemplates(fsys fs.FS) ([]string, error) {
 		if err != nil {
 			return err
 		}
-		if entry.Type().IsRegular() && !hasExt(name, ".json") {
+		if entry.Type().IsRegular() {
 			files = append(files, name)
 		}
 		return nil
@@ -95,6 +95,14 @@ func HeaderTemplates(fsys fs.FS) ([]string, error) {
 		return nil, fmt.Errorf("can't list %s/: %w", TemplatesDir, err)
 	}
 	return files, nil
+}
+
+// WithHeader returns the templates that have a comment header. That's every file but JSON, which
+// has no comment syntax (agents/metadata.md).
+func WithHeader(templates []string) []string {
+	return slices.DeleteFunc(slices.Clone(templates), func(name string) bool {
+		return hasExt(name, ".json")
+	})
 }
 
 func markdownIn(fsys fs.FS, dir string) ([]string, error) {

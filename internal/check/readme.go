@@ -18,12 +18,9 @@ const (
 
 var (
 	sectionHeading = regexp.MustCompile(`(?m)^## (.*)$`)
-	// An inline link to an opinion, with an optional #anchor and "title".
-	inlineLink = regexp.MustCompile(`\]\(\s*(opinions/[\w.-]+\.md)(?:#[^)\s]*)?(?:\s+"[^"]*")?\s*\)`)
-	// A reference-style link definition: [label]: opinions/x.md
-	referenceLink = regexp.MustCompile(`(?m)^\s*\[[^\]]+\]:\s*(opinions/[\w.-]+\.md)`)
-	// A Scope bullet's bold title: group 1 when it's a link, and group 2 when it's plain text.
-	scopeBullet  = regexp.MustCompile(`(?m)^- \*\*(?:\[([^\]]+)\]|([^*]+?):?\*\*)`)
+	// A Scope bullet's bold title: its text and target when it's a link, in groups 1 and 2, or
+	// its plain text in group 3.
+	scopeBullet  = regexp.MustCompile(`(?m)^- \*\*(?:\[([^\]]+)\]\(([^)#\s]+)[^)]*\)|([^*]+?):?\*\*)`)
 	treeNode     = regexp.MustCompile(`^[├└]── (\S+)`)
 	markdownFile = regexp.MustCompile(`[\w.-]+\.md`)
 	// A table's first cell is a skill's name in backticks, bare or linked.
@@ -70,10 +67,13 @@ func ReadmeIndex(fsys fs.FS) (Report, error) {
 }
 
 func (r *Report) checkScope(scope string, opinions []string) {
+	// Only a bullet's own title link lists an opinion. A link in its text, or a reference
+	// definition that nothing uses, doesn't.
+	bullets := scopeBullet.FindAllStringSubmatch(scope, -1)
 	var linked []string
-	for _, pattern := range []*regexp.Regexp{inlineLink, referenceLink} {
-		for _, match := range pattern.FindAllStringSubmatch(scope, -1) {
-			linked = append(linked, match[1])
+	for _, match := range bullets {
+		if strings.HasPrefix(match[2], repo.OpinionsDir+"/") {
+			linked = append(linked, match[2])
 		}
 	}
 	for _, name := range missingFrom(linked, opinions) {
@@ -86,11 +86,11 @@ func (r *Report) checkScope(scope string, opinions []string) {
 	// Linked bullets are sorted by title, ignoring case. An unlinked one summarises the files
 	// above it, so it stays last.
 	previous, unlinked := "", ""
-	for _, match := range scopeBullet.FindAllStringSubmatch(scope, -1) {
+	for _, match := range bullets {
 		title := match[1]
 		if title == "" {
 			if unlinked == "" {
-				unlinked = match[2]
+				unlinked = match[3]
 			}
 			continue
 		}
