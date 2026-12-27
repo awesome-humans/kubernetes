@@ -53,6 +53,7 @@ Add another candidate only when it fills a gap or replaces one.
 
 3. **Roster.** This pull request: add [AWESOME-HUMANS.md](AWESOME-HUMANS.md), vet each candidate, and name the references. Check every other ecosystem's Opted out section before admitting anyone.
 4. **Skills.** Copy and adapt them, and allow a comparison in each rule that asks for one recommendation. Record the differences with `just skills-drift --update` in `website`. Add the version refresh skill and its release watch, the harvest reminder, and the skills check.
+   - **The release watch and the harvest reminder:** this pull request.
 5. **Join the site as `soon`.** Add the preview and dispatch workflows.
 6. **First opinion.** Research and resolve Security, with one Deployment template, and go live. Make the checks fail on a missing directory again.
 7. **The other five app topics,** at most two open at a time. Configuration compares Helm and Kustomize, says when each one fits if a citable source supports it, and decides whether a chart template follows.

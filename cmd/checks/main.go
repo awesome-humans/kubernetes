@@ -1,6 +1,6 @@
-// Checks runs this repository's own content checks, and draws its diagrams and stages its pages
-// of awesome-humans.net, one subcommand each. Run them from the repository root through just, or
-// as go tool checks <name>.
+// Checks runs this repository's own content checks, draws its diagrams, stages its pages of
+// awesome-humans.net, and records the supported Kubernetes versions, one subcommand each. Run
+// them from the repository root through just, or as go tool checks <name>.
 //
 // It exits 0 when clean, 1 for findings or a file it can't read or write, and 2 when it isn't run
 // from the repository root or doesn't recognise its arguments. CI and the skills read these codes.
@@ -16,6 +16,7 @@ import (
 
 	"github.com/awesome-humans/kubernetes/internal/check"
 	"github.com/awesome-humans/kubernetes/internal/diagram"
+	"github.com/awesome-humans/kubernetes/internal/release"
 	"github.com/awesome-humans/kubernetes/internal/repo"
 	"github.com/awesome-humans/kubernetes/internal/site"
 )
@@ -33,6 +34,8 @@ const usage = `Usage: go tool checks <name>
   validate-readme-index  Check that README.md indexes every opinion and skill, in order
   export-diagrams        Draw the SVG diagrams in assets/diagrams/
   build-site <out>       Stage the /kubernetes/ pages of awesome-humans.net in <out>/kubernetes/
+  snapshot-releases <stable.txt> <schedule.yaml>
+                         Record the supported Kubernetes versions from the two downloaded files
 `
 
 type command struct {
@@ -46,6 +49,7 @@ var commands = map[string]command{
 	"validate-readme-index": {run: validate(check.ReadmeIndex)},
 	"export-diagrams":       {run: exportDiagrams},
 	"build-site":            {args: 1, run: buildSite},
+	"snapshot-releases":     {args: 2, run: snapshotReleases},
 }
 
 func validate(run func(fs.FS) (check.Report, error)) func(fs.FS, []string) (check.Report, error) {
@@ -64,6 +68,11 @@ func buildSite(fsys fs.FS, args []string) (check.Report, error) {
 		Findings: findings,
 		Summary:  "Staged the site in " + filepath.Join(args[0], "kubernetes") + ".",
 	}, err
+}
+
+func snapshotReleases(_ fs.FS, args []string) (check.Report, error) {
+	err := release.Update(".", args[0], args[1], time.Now())
+	return check.Report{Summary: "Recorded the supported Kubernetes versions in " + release.SnapshotFile + "."}, err
 }
 
 func main() {

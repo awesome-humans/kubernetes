@@ -1,0 +1,85 @@
+name: Kubernetes release watch
+
+# Checks Kubernetes' own release data daily, and opens a pull request when a new minor version
+# ships, one reaches its end of life, or an end-of-life date moves. A patch release opens
+# nothing, because the opinions target a minor version.
+#
+# The pull request is a TRIGGER, not the update: it refreshes only
+# .github/state/kubernetes-releases.json. To bring opinions/ and templates/ up to date, run the
+# refresh-kubernetes-versions skill. It works on its own branch from main, and copies the
+# snapshot there. Never commit to this workflow's branch: until main has the new snapshot, each
+# run rebuilds it from main and force-pushes it.
+#
+# The last step needs the repository setting "Allow GitHub Actions to create and approve pull
+# requests" (Settings → Actions → General → Workflow permissions).
+on:
+  schedule:
+    - cron: "0 6 * * *" # daily, because an end-of-life date can pass on any day
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # pushes the automation branch
+      pull-requests: write # opens the trigger pull request, and labels it
+    steps:
+      # create-pull-request authenticates with its own token input, so the job token stays out
+      # of .git/config.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      # Pin just to a release that was at least two weeks old when picked.
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
+        with:
+          tool: just@1.60.0
+
+      # Fails on a failed or malformed download, and leaves the snapshot as it was.
+      - name: Snapshot the supported versions
+        run: just snapshot-releases
+
+      - name: Summarise changes
+        id: diff
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- .github/state/kubernetes-releases.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            # A random delimiter, so no line of the diff can close the output early.
+            delimiter="EOF_$(openssl rand -hex 16)"
+            {
+              echo "summary<<$delimiter"
+              git diff -- .github/state/kubernetes-releases.json | grep -E '^[+-] ' || true
+              echo "$delimiter"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open the trigger pull request
+        if: steps.diff.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        with:
+          branch: automation/kubernetes-release-watch
+          title: "chore: update the supported Kubernetes versions snapshot"
+          commit-message: "chore: update the supported Kubernetes versions snapshot"
+          labels: kubernetes-release
+          body: |
+            The latest stable Kubernetes minor version, the supported ones, or an end-of-life date changed since the last snapshot:
+
+            ```diff
+            ${{ steps.diff.outputs.summary }}
+            ```
+
+            **This pull request doesn't update the opinions or templates.** It only refreshes `.github/state/kubernetes-releases.json`. To bring them up to date, run the `refresh-kubernetes-versions` skill. It works on its own branch, `refresh/kubernetes-<version>`, and copies this snapshot there, so close this pull request once that one merges. Don't commit to this branch: the next run of the workflow overwrites it.
+
+            The data comes from [stable.txt][1] and the [release schedule][2].
+
+            [1]: https://dl.k8s.io/release/stable.txt
+            [2]: https://github.com/kubernetes/website/blob/main/data/releases/schedule.yaml
