@@ -89,15 +89,19 @@ By default, it follows sourced community practice only. If the user chooses a ho
      Report the document as not checked, never as unchanged, even if `diff` lists none of those files. Name the ones it lists that feed the document. If `diff` fails, or you can't tell what feeds the document without opening a Secret, say that too.
 
    - **Run the checks the project documents,** such as a linter or a schema validator, once you've read what each command does. Run one that only renders, lints, or validates files. If a check prints rendered manifests, send its output through the filter too. Never run one that installs, applies, syncs, or compares against a cluster, such as `make deploy`, `helm upgrade`, or `kubectl diff`. In a repository the user doesn't maintain, ask before you run any of its scripts.
-   - **Offer a strict dry run,** if kind and a container runtime are installed. Ask first, because it downloads a node image and starts a container. Give the cluster its own kubeconfig, because `kind create cluster` otherwise switches the user's current context:
+   - **Offer a strict dry run,** if kind and a container runtime are installed. Ask first, because it downloads a node image and starts a container. Give the cluster its own kubeconfig, because `kind create cluster` otherwise switches the user's current context. Run this as one command:
 
      ```sh
-     kind create cluster --name opinions-check --kubeconfig "$scratch/kubeconfig"
-     kubectl --kubeconfig "$scratch/kubeconfig" apply --dry-run=server --validate=strict -f "$scratch/after/overlay-1/rendered.yaml"
-     kind delete cluster --name opinions-check --kubeconfig "$scratch/kubeconfig"
+     cluster="opinions-check-$(date +%s)-$$"
+     if kind create cluster --name "$cluster" --kubeconfig "$scratch/$cluster"; then
+       kubectl --kubeconfig "$scratch/$cluster" apply --dry-run=server --validate=strict -f "$scratch/after/overlay-1/rendered.yaml"
+       kind delete cluster --name "$cluster" --kubeconfig "$scratch/$cluster"
+     fi
      ```
 
-     For plain manifests, pass each file through the filter into the scratch directory first, and dry-run that copy, because an error can quote a Secret. Pass `--image` with a node image for the version the project targets, from kind's release notes. Create each namespace the manifests name in the throwaway cluster first, because a dry run into a missing one fails. The cluster rejects a custom resource whose definition it lacks, so leave those out and report them as unchecked, unless the user lets you install the definition there.
+     Keep the name unique to the run, and delete only a cluster this run created. `kind delete cluster` goes by name, so a shared name could delete one of the user's own.
+
+     For plain manifests, pass each file through the filter into the scratch directory first, and dry-run that copy, because an error can quote a Secret. Pass `--image` with a node image for the version the project targets, from kind's release notes. Create each namespace the manifests name in the throwaway cluster before the dry run, inside the `if`, because a dry run into a missing one fails. The cluster rejects a custom resource whose definition it lacks, so leave those out and report them as unchecked, unless the user lets you install the definition there.
 
    If you skip a check, say so in the report. Never report a manifest you only rendered as validated by an API server.
 
