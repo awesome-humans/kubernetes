@@ -13,6 +13,7 @@ frontmatter
 Germain
 gofmt
 Greptile
+gsub
 ITNEXT
 Jsonnet
 Kapelonis
@@ -30,14 +31,17 @@ mccune
 mckenna
 Melcher
 paywalled
+RLENGTH
 Rochniak
 Rollouts
+RSTART
 severities
 smol
 staticcheck
 syntaxes
 taiki
 TauCeti
+tolower
 triages
 unformatted
 unreviewed

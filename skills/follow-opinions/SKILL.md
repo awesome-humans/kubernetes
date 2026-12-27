@@ -34,8 +34,9 @@ By default, it follows sourced community practice only. If the user chooses a ho
 1. **Work out what the task touches,** before you read an opinion:
    - **How the project makes its manifests:** plain YAML, Kustomize (a `kustomization.yaml`), or Helm (a `Chart.yaml`). Some projects use more than one, such as an overlay that patches a rendered chart.
    - **The resources:** the kinds you add or change, and whether any is a custom resource.
-   - **The Kubernetes versions the project targets:** look in its README, its CI workflows, a chart's `kubeVersion`, and any cluster configuration it holds. If nothing says, ask the user. If nobody can answer, use only what the oldest version on [Kubernetes: Releases](https://kubernetes.io/releases/) supports, and say so in the report.
+   - **The Kubernetes versions the project targets:** look in its README, its CI workflows, a chart's `kubeVersion`, and any cluster configuration it holds. If nothing says, ask the user. If nobody can answer, say in the report which version you assumed: in an empty repository, the opinions' `targets:`, or the latest version on [Kubernetes: Releases](https://kubernetes.io/releases/) while there's no opinion. In a project that already has manifests, use only what the oldest supported version on that page has.
    - **The areas:** match the task against [README.md: Scope](../../README.md#scope), which gives one line on what each opinion covers. Each opinion says whether it's for people deploying apps or people running clusters.
+   - **A render from before the change,** so that step 6 has something to compare with. Before you edit anything, render every overlay, and every chart with each values file, that the task might reach, as [Render without printing a Secret](#render-without-printing-a-secret) describes. If you aren't sure which it reaches, render them all. An empty repository has nothing to render.
 2. **Read the project's own decisions,** in its agent instruction files, such as `AGENTS.md`, `CLAUDE.md`, or `.github/copilot-instructions.md`, and in its `README.md` and contributing guide. Read every one the project holds, because your harness might load only its own:
    - **Record the house profile, and who named it,** or that nobody names one. Follow a house opinion only for the house profile the user chose, or that the project's own agent instruction files or README name. If they name different profiles, the user's choice wins.
    - **Check the name against the Profiles table in [HOUSE-OPINIONS.md](../../HOUSE-OPINIONS.md).** A name the table doesn't list is mistyped or unregistered. Report it to the user, and follow no profile until they correct it.
@@ -60,7 +61,7 @@ By default, it follows sourced community practice only. If the user chooses a ho
 5. **Write the manifests as the opinions recommend:**
    - **Edit the source, never the rendered output.** Put a change where its scope is: the base or the chart's templates when it applies everywhere, and the overlay or that environment's values file when it doesn't.
    - **Leave vendored files alone,** such as a chart under `charts/` or a copied upstream manifest. Change the values you pass, or patch from an overlay.
-   - **Keep the versions the project targets.** Don't raise a Kubernetes version, a chart dependency, or an image tag unless the task asks. An empty repository targets the opinions' `targets:`.
+   - **Keep the versions the project targets.** Don't raise a Kubernetes version, a chart dependency, or an image tag unless the task asks. Those are the versions step 1 settled, including for an empty repository.
    - **Never write an API version that a targeted Kubernetes version doesn't serve.** For a built-in API, check the [Deprecated API Migration Guide](https://kubernetes.io/docs/reference/using-api/deprecation-guide/). For a custom resource, check the documentation of the project that defines it, at the version this project installs.
    - **Where an opinion recommends a feature the project's versions don't have,** write the equivalent they do have, and report it.
    - **Before you change an immutable field, such as a Deployment's `spec.selector`, or rename a resource, ask the user.** The API server rejects the first, and the second creates a new resource beside the old one or replaces it.
@@ -70,17 +71,18 @@ By default, it follows sourced community practice only. If the user chooses a ho
    - **Don't use an alpha or beta feature,** or anything an opinion marks as "Coming next", unless the user asks for it.
    - **Where no opinion covers something,** follow the project's existing convention. Don't present your own preference as an opinion.
 6. **Check what you wrote,** without a cluster anyone uses:
-   - **Render every overlay and values file your change reaches,** as [Render without printing a Secret](#render-without-printing-a-secret) describes, and read the result. Compare it with a render from before the change, so you can see a difference you didn't intend.
-   - **Run the checks the project documents,** such as a linter or a schema validator, once you've read what each command does. Run one that only renders, lints, or validates files. Never run one that installs, applies, syncs, or compares against a cluster, such as `make deploy`, `helm upgrade`, or `kubectl diff`. In a repository the user doesn't maintain, ask before you run any of its scripts.
+   - **Render every overlay and values file your change reaches,** as [Render without printing a Secret](#render-without-printing-a-secret) describes, and read the result. Compare it with step 1's render, to find a difference you didn't intend. A new overlay or chart has no earlier render.
+   - **Name the documents the filter removed,** and don't say you checked them.
+   - **Run the checks the project documents,** such as a linter or a schema validator, once you've read what each command does. Run one that only renders, lints, or validates files. If a check prints rendered manifests, send its output through the filter too. Never run one that installs, applies, syncs, or compares against a cluster, such as `make deploy`, `helm upgrade`, or `kubectl diff`. In a repository the user doesn't maintain, ask before you run any of its scripts.
    - **Offer a strict dry run,** if kind and a container runtime are installed. Ask first, because it downloads a node image and starts a container. Give the cluster its own kubeconfig, because `kind create cluster` otherwise switches the user's current context:
 
      ```sh
      kind create cluster --name opinions-check --kubeconfig "$scratch/kubeconfig"
-     kubectl --kubeconfig "$scratch/kubeconfig" apply --dry-run=server --validate=strict -f "$scratch/rendered.yaml"
+     kubectl --kubeconfig "$scratch/kubeconfig" apply --dry-run=server --validate=strict -f "$scratch/after/<overlay>/rendered.yaml"
      kind delete cluster --name opinions-check --kubeconfig "$scratch/kubeconfig"
      ```
 
-     Pass `--image` with a node image for the version the project targets, from kind's release notes. Create each namespace the manifests name in the throwaway cluster first, because a dry run into a missing one fails. The cluster rejects a custom resource whose definition it lacks, so leave those out and report them as unchecked, unless the user lets you install the definition there.
+     For plain manifests, pass each file through the filter into the scratch directory first, and dry-run that copy, because an error can quote a Secret. Pass `--image` with a node image for the version the project targets, from kind's release notes. Create each namespace the manifests name in the throwaway cluster first, because a dry run into a missing one fails. The cluster rejects a custom resource whose definition it lacks, so leave those out and report them as unchecked, unless the user lets you install the definition there.
 
    If you skip a check, say so in the report. Never report a manifest you only rendered as validated by an API server.
 
@@ -88,42 +90,76 @@ By default, it follows sourced community practice only. If the user chooses a ho
    - The opinions you read in full, and the templates you copied.
    - The house profile you followed, and whether the user or the project named it, or the name you couldn't find in the Profiles table.
    - Each place where a decision of the project's took precedence over an opinion.
-   - What you rendered and checked, for which Kubernetes version, and what you didn't check.
+   - What you rendered and checked, for which Kubernetes version, and what you didn't check, including each document the filter removed.
    - Each Secret, namespace, or custom resource definition the manifests need that the project doesn't create.
    - Anything you noticed that deviates from an opinion and didn't change, in one line each. For a full comparison, suggest `review-project`.
    - Anything the task needed that no opinion covers, as a possible opinion gap. The user can raise it in an [issue](https://github.com/awesome-humans/kubernetes/issues).
 
 ## Render without printing a Secret
 
-Neither `kustomize build` nor `helm template` needs a cluster, but both print the Secrets they build. Plain manifests need no render. For the other two, save this filter as `drop-secrets.awk` in a scratch directory outside the project, which the commands call `$scratch`. It removes every YAML document that holds a Secret, before you see the output:
+Neither `kustomize build` nor `helm template` needs a cluster, but both print the Secrets they build, and their errors can quote them. Send all output through this filter, and never to the terminal. Save it as `drop-secrets.awk` in a scratch directory outside the project, which the commands call `$scratch`:
 
 ```awk
-function flush_document() {
-  if (secret) print "# A document that holds a Secret was removed here"
-  else printf "%s", document
-  document = ""
-  secret = 0
+# Prints a YAML document only when every kind in it is readable and none is a Secret.
+function scan(line, value) {
+  line = tolower(line)
+  if (line ~ /\\[xu]/ || line ~ /^[ \t-]*\?([ \t\r]|$)/) unsafe = 1
+  while (match(line, /(^|[^a-z0-9_])kind["\047\\]*[ \t\r]*(:|$)/)) {
+    line = substr(line, RSTART + RLENGTH)
+    if (!match(line, /^[ \t]*("[a-z0-9.-]+"|\047[a-z0-9.-]+\047|[a-z0-9.-]+)[ \t\r]*([]#,}]|$)/)) {
+      unsafe = 1
+      return
+    }
+    value = substr(line, RSTART, RLENGTH)
+    gsub(/[^a-z0-9]/, "", value)
+    if (value ~ /^secret(list)?$/) unsafe = 1
+    readable = 1
+  }
 }
-/^---/ { flush_document() }
-{ document = document $0 "\n" }
-/^(- )? ? ? ? ?["\047]?kind["\047]?: *["\047]?Secret["\047]? *(#.*)?\r?$/ { secret = 1 }
-/[{,] *["\047]?kind["\047]?: *["\047]?Secret["\047]? *[,}]/ { secret = 1 }
+function flush_document() {
+  if (readable && !unsafe) printf "%s", document
+  else if (content) print "# REMOVED, not reviewed: a document with a Secret or an unreadable kind" source
+  document = source = ""
+  readable = unsafe = content = 0
+}
+/^---([ \t\r]|$)/ { flush_document() }
+/^# Source: [A-Za-z0-9_.\/-]+\r?$/ { source = ", from " $3; sub(/\r/, "", source) }
+!/^(---)?[ \t\r]*$/ && !/^# Source: / { content = 1 }
+{ document = document $0 "\n"; scan($0) }
 END { flush_document() }
 ```
 
-Then render to the scratch directory:
+It removes a whole YAML or JSON document when a `kind` anywhere in it is `Secret`, or isn't one plain or quoted word on the same line. So it also removes some that hold no Secret, such as a Gateway that refers to a certificate, or a custom resource definition. A comment marks each one. Read the source of a document that only refers to a Secret, and list every other removed document in the report as not reviewed.
+
+**Check these before you render:**
+
+- **Look for remote references,** because Kustomize fetches them without asking and has no offline option. Start at the overlay, and follow each local directory it loads. Read every `kustomization.yaml`, `kustomization.yml`, and `Kustomization`:
+  - Check every field that loads something: `resources`, `components`, the deprecated `bases`, `crds`, `configurations`, `openapi`, `generators`, `transformers`, `validators`, `helmCharts`, the files that `configMapGenerator` and `secretGenerator` list, and each file or `path` under `patches`, `patchesStrategicMerge`, `patchesJson6902`, and `replacements`.
+  - Treat an entry as remote unless it's a file or directory that exists inside the project. An address needs no `https://`: `github.com/<owner>/<repo>` and `git@<host>:<path>` are remote too.
+  - If an entry is remote, or you aren't sure what a field loads, ask the user before you build. Without an answer, read the local files, and report the overlay as not rendered.
+- **Look for symbolic links,** because Helm follows one out of the chart and can render the file it points at. Run `find <chart-directory> -type l`, and `realpath` on each link it finds, on the chart directory, and on every values file. If one resolves to a path outside the project, don't render the chart.
+- **Look for missing dependencies.** A chart with a dependency in `Chart.yaml` that isn't in `charts/` doesn't render. `helm dependency build` downloads it and writes to the chart's directory, so ask the user first, and run it in a scratch copy. Without an answer, read the local files, and report the chart as not rendered.
+
+**Then render, in Bash or Zsh,** with a directory of its own for each render. Two overlays or charts often share a name such as `prod`, and a shared file would keep only the last. Use the overlay's or chart's path from the project's root:
 
 ```sh
-kustomize build <overlay> | awk -f "$scratch/drop-secrets.awk" > "$scratch/rendered.yaml"
-helm template <release> <chart-directory> -f <values-file> --kube-version <version> | awk -f "$scratch/drop-secrets.awk" > "$scratch/rendered.yaml"
+set -o pipefail
+
+out="$scratch/before/<overlay>"
+mkdir -p "$out"
+kustomize build <overlay> 2> "$out/errors.txt" | awk -f "$scratch/drop-secrets.awk" > "$out/rendered.yaml" || echo "Not rendered: <overlay>"
+
+out="$scratch/before/<chart-directory>/<release>/<environment>"
+mkdir -p "$out"
+helm template <release> <chart-directory> -f <values-file> --kube-version <version> 2> "$out/errors.txt" | awk -f "$scratch/drop-secrets.awk" > "$out/rendered.yaml" || echo "Not rendered: <chart-directory>"
 ```
 
+- **To render again after a change,** use `after` in place of `before`, so you can compare the two.
+- **Don't read `errors.txt`,** because an error can quote a Secret. If a render fails, look for the cause in the source. If you can't find it, report the overlay or chart as not rendered, and give the user the command to run themselves.
 - **`kubectl kustomize <overlay>` works in place of `kustomize build`.** It uses the Kustomize version built into `kubectl`, and doesn't contact a cluster.
-- **Check for remote references first,** because Kustomize fetches them without asking and has no offline option. Follow each local directory under `resources` and `components`, and look for a URL or a Git address in every `kustomization.yaml`. If you find one, ask the user before you build. Without an answer, read the local files, and say the overlay wasn't rendered.
-- **Don't add a flag that fetches or runs something,** such as `--enable-helm`, `--enable-exec`, or `--enable-alpha-plugins` for Kustomize, or `--dependency-update` or `--dry-run=server` for Helm, unless the user agrees. If the build fails without one, say which it needs.
-- **A chart with a dependency missing from `charts/` doesn't render.** `helm dependency build` downloads it, so ask the user first. Without an answer, read the templates, and say the chart wasn't rendered.
-- **Helm follows a symbolic link out of the chart,** and can render the file it points at. In a repository the user doesn't maintain, run `find <chart-directory> -type l` first, and don't render a chart with a link that leaves the project.
-- **The filter removes Secrets only.** A password in a ConfigMap or an environment variable still shows, so the rule against repeating a credential still applies.
+- **Read a plain manifest that might hold a Secret through the same filter:** `awk -f "$scratch/drop-secrets.awk" <file>`. Pass one file at a time.
+- **Don't add a flag that fetches or runs something,** such as `--enable-helm`, `--enable-exec`, or `--enable-alpha-plugins` for Kustomize, or `--dependency-update` or `--dry-run=server` for Helm, unless the user agrees. An overlay or chart that needs one is otherwise one you didn't render.
+- **The filter looks for Secrets only.** A password in a ConfigMap or an environment variable still shows, so the rule against printing a credential still applies.
 
 ## Edge cases
 

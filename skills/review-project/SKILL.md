@@ -77,13 +77,13 @@ By default, it checks sourced community practice only. If the user names a house
      - **Violation:** Contradicts an opinion. Cite the opinion file.
      - **Acknowledged departure:** A recorded decision the user accepted. Name the opinion, and report each decision once.
      - **Drift:** An API version that's deprecated or no longer served, or a Kubernetes version past its end of life.
-     - **Gap:** Missing scaffolding.
+     - **Gap:** Missing scaffolding, or a manifest that contradicts only a house opinion.
      - **Observation:** A local choice that no opinion covers.
    - **Report a credential in plain text by its file and line, and what kind it is,** never its value. If no opinion covers it, it's an Observation, but put it first. Say that deleting the file leaves the value in Git history.
    - **List the recorded decisions apart,** under Recorded decisions, if the user didn't say in step 1 whether to accept them. Give each house profile or decision the target's files name or record, and the file, and ask the user to accept it or not. For a decision, name the opinion it departs from, and report the findings it causes at their usual severity, not as acknowledged departures, until the user accepts it. For a house profile, say that the review skipped its house blocks, and that accepting it means checking them. If [HOUSE-OPINIONS.md](../../HOUSE-OPINIONS.md) doesn't list the profile, say so instead, and ask for the right name.
    - For each finding, give the path and line in the target, what the opinion says, and a one-line fix. If the fix changes an immutable field, such as a Deployment's `spec.selector`, or renames a resource, say that it replaces something running.
-   - If the violated opinion is a house block of the chosen profile, say so, and grade the finding one level lower. The target can reasonably follow the sourced text instead.
-   - **List what you didn't check:** remote bases, charts that aren't vendored, custom resources with no opinion, generators, and anything you couldn't render. Say that the review read files only, so it doesn't show what any cluster runs.
+   - If the violated opinion is a house block of the chosen profile, say so, and grade the finding one level lower: a Violation becomes a Gap, and a Gap becomes an Observation. Never make it an Acknowledged departure, which only a decision the user accepted can be. The target can reasonably follow the sourced text instead.
+   - **List what you didn't check:** each document the filter removed, as not reviewed, then remote bases, charts that aren't vendored, custom resources with no opinion, generators, and anything you couldn't render. Say that the review read files only, so it doesn't show what any cluster runs.
    - End with a short verdict that reads on its own.
 
 8. **After you present the report, ask in one question whether to save it, and where.** Never save without asking, and never assume a location.
@@ -104,35 +104,69 @@ By default, it checks sourced community practice only. If the user names a house
 
 ## Render without printing a Secret
 
-Neither `kustomize build` nor `helm template` needs a cluster, but both print the Secrets they build. Plain manifests need no render. For the other two, save this filter as `drop-secrets.awk` in a scratch directory outside the target, which the commands call `$scratch`. It removes every YAML document that holds a Secret, before you see the output:
+Neither `kustomize build` nor `helm template` needs a cluster, but both print the Secrets they build, and their errors can quote them. Send all output through this filter, and never to the terminal. Save it as `drop-secrets.awk` in a scratch directory outside the target, which the commands call `$scratch`:
 
 ```awk
-function flush_document() {
-  if (secret) print "# A document that holds a Secret was removed here"
-  else printf "%s", document
-  document = ""
-  secret = 0
+# Prints a YAML document only when every kind in it is readable and none is a Secret.
+function scan(line, value) {
+  line = tolower(line)
+  if (line ~ /\\[xu]/ || line ~ /^[ \t-]*\?([ \t\r]|$)/) unsafe = 1
+  while (match(line, /(^|[^a-z0-9_])kind["\047\\]*[ \t\r]*(:|$)/)) {
+    line = substr(line, RSTART + RLENGTH)
+    if (!match(line, /^[ \t]*("[a-z0-9.-]+"|\047[a-z0-9.-]+\047|[a-z0-9.-]+)[ \t\r]*([]#,}]|$)/)) {
+      unsafe = 1
+      return
+    }
+    value = substr(line, RSTART, RLENGTH)
+    gsub(/[^a-z0-9]/, "", value)
+    if (value ~ /^secret(list)?$/) unsafe = 1
+    readable = 1
+  }
 }
-/^---/ { flush_document() }
-{ document = document $0 "\n" }
-/^(- )? ? ? ? ?["\047]?kind["\047]?: *["\047]?Secret["\047]? *(#.*)?\r?$/ { secret = 1 }
-/[{,] *["\047]?kind["\047]?: *["\047]?Secret["\047]? *[,}]/ { secret = 1 }
+function flush_document() {
+  if (readable && !unsafe) printf "%s", document
+  else if (content) print "# REMOVED, not reviewed: a document with a Secret or an unreadable kind" source
+  document = source = ""
+  readable = unsafe = content = 0
+}
+/^---([ \t\r]|$)/ { flush_document() }
+/^# Source: [A-Za-z0-9_.\/-]+\r?$/ { source = ", from " $3; sub(/\r/, "", source) }
+!/^(---)?[ \t\r]*$/ && !/^# Source: / { content = 1 }
+{ document = document $0 "\n"; scan($0) }
 END { flush_document() }
 ```
 
-Then render to the scratch directory:
+It removes a whole YAML or JSON document when a `kind` anywhere in it is `Secret`, or isn't one plain or quoted word on the same line. So it also removes some that hold no Secret, such as a Gateway that refers to a certificate, or a custom resource definition. A comment marks each one. Read the source of a document that only refers to a Secret, and list every other removed document in the report as not reviewed.
+
+**Check these before you render:**
+
+- **Look for remote references,** because Kustomize fetches them without asking and has no offline option. Start at the overlay, and follow each local directory it loads. Read every `kustomization.yaml`, `kustomization.yml`, and `Kustomization`:
+  - Check every field that loads something: `resources`, `components`, the deprecated `bases`, `crds`, `configurations`, `openapi`, `generators`, `transformers`, `validators`, `helmCharts`, the files that `configMapGenerator` and `secretGenerator` list, and each file or `path` under `patches`, `patchesStrategicMerge`, `patchesJson6902`, and `replacements`.
+  - Treat an entry as remote unless it's a file or directory that exists inside the target. An address needs no `https://`: `github.com/<owner>/<repo>` and `git@<host>:<path>` are remote too.
+  - If an entry is remote, or you aren't sure what a field loads, ask the user before you build. Without an answer, review the local files, and list the overlay as not rendered.
+- **Look for symbolic links,** because Helm follows one out of the chart and can render the file it points at. Run `find <chart-directory> -type l`, and `realpath` on each link it finds, on the chart directory, and on every values file. If one resolves to a path outside the target, don't render the chart, and list it as not rendered.
+- **Look for missing dependencies.** A chart with a dependency in `Chart.yaml` that isn't in `charts/` doesn't render. `helm dependency build` downloads it and writes to the chart's directory, so ask the user first, and run it in a scratch copy. Without an answer, review the local files, and list the chart as not rendered.
+
+**Then render, in Bash or Zsh,** with a directory of its own for each render. Two overlays or charts often share a name such as `prod`, and a shared file would keep only the last. Use the overlay's or chart's path from the target's root:
 
 ```sh
-kustomize build <overlay> | awk -f "$scratch/drop-secrets.awk" > "$scratch/<overlay-name>.yaml"
-helm template <release> <chart-directory> -f <values-file> --kube-version <version> | awk -f "$scratch/drop-secrets.awk" > "$scratch/<environment>.yaml"
+set -o pipefail
+
+out="$scratch/before/<overlay>"
+mkdir -p "$out"
+kustomize build <overlay> 2> "$out/errors.txt" | awk -f "$scratch/drop-secrets.awk" > "$out/rendered.yaml" || echo "Not rendered: <overlay>"
+
+out="$scratch/before/<chart-directory>/<release>/<environment>"
+mkdir -p "$out"
+helm template <release> <chart-directory> -f <values-file> --kube-version <version> 2> "$out/errors.txt" | awk -f "$scratch/drop-secrets.awk" > "$out/rendered.yaml" || echo "Not rendered: <chart-directory>"
 ```
 
+- **To render again after a change,** use `after` in place of `before`, so you can compare the two.
+- **Don't read `errors.txt`,** because an error can quote a Secret. If a render fails, look for the cause in the source. If you can't find it, list the overlay or chart as not rendered, and give the user the command to run themselves.
 - **`kubectl kustomize <overlay>` works in place of `kustomize build`.** It uses the Kustomize version built into `kubectl`, and doesn't contact a cluster.
-- **Check for remote references first,** because Kustomize fetches them without asking and has no offline option. Follow each local directory under `resources` and `components`, and look for a URL or a Git address in every `kustomization.yaml`. If you find one, ask the user before you build. Without an answer, review the local files, and list the overlay as not rendered.
-- **Don't add a flag that fetches or runs something,** such as `--enable-helm`, `--enable-exec`, or `--enable-alpha-plugins` for Kustomize, or `--dependency-update` or `--dry-run=server` for Helm, unless the user agrees. If the build fails without one, that overlay or chart is one you didn't render.
-- **A chart with a dependency missing from `charts/` doesn't render.** `helm dependency build` downloads it, and writes to the chart's directory. With the user's say, run it in a scratch copy. Without it, review the templates and values, and list the chart as not rendered.
-- **Helm follows a symbolic link out of the chart,** and can render the file it points at. Before you render a chart the user didn't write, run `find <chart-directory> -type l`, and don't render one with a link that leaves the target.
-- **The filter removes Secrets only.** A password in a ConfigMap or an environment variable still shows. Report where it is, and never repeat it.
+- **Read a plain manifest that might hold a Secret through the same filter:** `awk -f "$scratch/drop-secrets.awk" <file>`. Pass one file at a time.
+- **Don't add a flag that fetches or runs something,** such as `--enable-helm`, `--enable-exec`, or `--enable-alpha-plugins` for Kustomize, or `--dependency-update` or `--dry-run=server` for Helm, unless the user agrees. An overlay or chart that needs one is otherwise one you didn't render.
+- **The filter looks for Secrets only.** A password in a ConfigMap or an environment variable still shows. Report where it is, and never repeat it.
 - **A custom resource renders like any other,** but nothing checks its fields without its definition. Compare it with an opinion when one covers it, and list it as not checked otherwise.
 
 ## Edge cases
