@@ -13,6 +13,8 @@ metadata:
 
 Collect what the vetted sources have published since the last scan, and update the opinions from it.
 
+**Don't run a harvest before phase 6 of [PLAN.md](../../PLAN.md),** which adds the first opinion. Stop, and record nothing in the decision log. The first harvest then starts from the date the roster was vetted, so it misses no post.
+
 "This repository" in this skill means [awesome-humans/kubernetes](https://github.com/awesome-humans/kubernetes). Run the skill in a checkout, where each path in it, such as `opinions/` or `templates/`, is relative to the repository's root. [PLAN.md](../../PLAN.md) adds what isn't here yet: `refresh-kubernetes-versions` and the `Harvest reminder` workflow in phase 4, and `opinions/` and `templates/` in phase 6.
 
 ## Orchestration
@@ -30,7 +32,7 @@ As [agents/orchestration.md](../../agents/orchestration.md) describes, fan the p
      - **A topic in `research/`:** Add the post's point to the topic, and its source ID to the topic's `sources:`, in the harvest pull request. Leave the topic's `last-reviewed:` as it is because the rest of the topic wasn't checked.
      - **A topic in an open research pull request:** Comment the post's link on that pull request, so the topic can include it before it merges. Never push to another skill's branch.
 
-     Otherwise, until phase 6 of [PLAN.md](../../PLAN.md), create no stub opinion: record the post only in the decision log entry or the pull request. From phase 6, create a stub opinion with metadata, the source link, and a `TODO`. In the same commit, add it to `README.md` as a Scope bullet and a Repository layout entry, or CI fails the pull request.
+     Otherwise, create a stub opinion with metadata, the source link, and a `TODO`. In the same commit, add it to `README.md` as a Scope bullet and a Repository layout entry, or CI fails the pull request.
 
    - **Noise:** Release news, marketing, or a one-off tip that doesn't generalise. Skip it.
 5. **Edit in a worktree** on the branch `harvest/<YYYY-MM-DD>`, dated the day the scan window ends, as [agents/worktrees.md](../../agents/worktrees.md) describes:
