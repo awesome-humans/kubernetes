@@ -34,6 +34,8 @@ func TestRunExitCodes(t *testing.T) {
 		{"no arguments", nil, root(indexed), 2},
 		{"extra argument", []string{"validate-sources", "x"}, root(indexed), 2},
 		{"site with no directory", []string{"build-site"}, root(indexed), 2},
+		{"snapshot with one file", []string{"snapshot-releases", "stable.txt"}, root(indexed), 2},
+		{"snapshot it can't read", []string{"snapshot-releases", "missing.txt", "missing.yaml"}, root(indexed), 1},
 		{"site it can't read", []string{"build-site", t.TempDir()}, unreadable, 1},
 	}
 	for _, test := range tests {

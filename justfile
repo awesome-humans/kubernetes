@@ -83,6 +83,17 @@ check-diagrams: export-diagrams
 build-site out="build/site":
     go tool checks build-site "{{ out }}"
 
+# Record the supported Kubernetes versions in .github/state/, from Kubernetes' own release data
+snapshot-releases stable="https://dl.k8s.io/release/stable.txt" schedule="https://raw.githubusercontent.com/kubernetes/website/main/data/releases/schedule.yaml":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    downloads="$(mktemp -d)"
+    trap 'rm -rf "$downloads"' EXIT
+    # Download to files, because a failed download in a pipe would hand the parser an empty file.
+    curl -fsSL --retry 3 --max-filesize 1048576 -o "$downloads/stable.txt" "{{ stable }}"
+    curl -fsSL --retry 3 --max-filesize 1048576 -o "$downloads/schedule.yaml" "{{ schedule }}"
+    go tool checks snapshot-releases "$downloads/stable.txt" "$downloads/schedule.yaml"
+
 # Check every link in the repository with lychee, reusing results under a day old (needs lychee)
 links max_cache_age="1d":
     lychee --config lychee.toml --no-progress --cache --max-cache-age "{{ max_cache_age }}" .
