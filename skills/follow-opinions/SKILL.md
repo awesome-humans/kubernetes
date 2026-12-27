@@ -268,22 +268,25 @@ function kinds(text) {
   if (lower ~ /(^|[^a-z0-9_.\/-])(string|binary)?data["\047]*[ \t]*:/) unsafe = 1
   if (lower ~ /(^|[^a-z0-9_.])\/(string|binary)?data(["\047\/ \t\r]|$)/) unsafe = 1
   if (lower ~ /^ *#/) { out[NR] = "# HIDDEN"; next }
+  brackets = lower
+  if (gsub(/[[{]/, "", brackets) != gsub(/[]}]/, "", brackets)) irregular = 1
   if (hiding && (lower ~ /^[ \r]*$/ || indent > column || (indent == column && lower ~ /^ *-/))) {
     if (gsub(/\047/, "", lower) % 2) unsafe = 1
     out[NR] = "# HIDDEN"
     next
   }
   hiding = 0
+  if (lower !~ /^ *(- +)*("[a-z0-9_.\/-]+"|\047[a-z0-9_.\/-]+\047|[a-z0-9_.\/-]+) *:([ \r]|$)/ && lower !~ /^ *- +[^ [{]/ && lower !~ /^(---)?[ \r]*$/) irregular = 1
   if (lower ~ /(^|[^a-z0-9_])(literals|valuesinline)([^a-z0-9_]|$)/) {
     if (lower !~ /^[ -]*["\047]?(literals|valuesinline)["\047]? *:[ \r]*$/) unsafe = 1
     match($0, /^[ -]*/)
     column = RLENGTH
-    hiding = 1
+    hiding = hidden = 1
   }
   out[NR] = $0
 }
 END {
-  if (unsafe) print "# NOT SHOWN: this file might hold a Secret that can't be hidden"
+  if (unsafe || (hidden && irregular)) print "# NOT SHOWN: this file might hold a Secret that can't be hidden"
   else for (i = 1; i <= NR; i++) print out[i]
 }
 ```
@@ -294,7 +297,7 @@ Pass one file at a time:
 awk -f "$scratch/read-kustomization.awk" < "$root/$file"
 ```
 
-It keeps the line numbers, and hides comments and everything under `literals` and `valuesInline`. It shows nothing from a file that uses a form it can't hide safely, such as an inline patch for a Secret or `literals` on one line. Don't open that file another way: list it as not read, and don't render an overlay that loads it, because you can't tell what it fetches. To edit a file with hidden lines, change only the lines you can see, and don't print the rest, in a diff either. If the filter shows nothing, tell the user what to change.
+It keeps the line numbers, and hides comments and everything under `literals` and `valuesInline`. It shows nothing from a file that uses a form it can't hide safely, such as an inline patch for a Secret, or a file with `literals` that's written as JSON. Don't open that file another way: list it as not read, and don't render an overlay that loads it, because you can't tell what it fetches. To edit a file with hidden lines, change only the lines you can see, and don't print the rest, in a diff either. If the filter shows nothing, tell the user what to change.
 
 ## Edge cases
 
