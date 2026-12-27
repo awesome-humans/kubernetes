@@ -76,8 +76,19 @@ func TestUpdateWritesSnapshot(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	before, err := os.Stat(committed)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := Update(root, stable, schedule, day(t, "2026-12-27")); err != nil {
 		t.Fatalf("Update() error = %v", err)
+	}
+	after, err := os.Stat(committed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after.Mode() != before.Mode() {
+		t.Errorf("Update() changed the mode from %v to %v", before.Mode(), after.Mode())
 	}
 	got, err := os.ReadFile(committed)
 	if err != nil {
@@ -85,6 +96,25 @@ func TestUpdateWritesSnapshot(t *testing.T) {
 	}
 	if string(got) != want {
 		t.Errorf("Update() wrote %s, want %s", got, want)
+	}
+}
+
+func TestReplaceRemovesTemporaryFileOnError(t *testing.T) {
+	dir := t.TempDir()
+	// A file can't be renamed over a directory, whoever runs the test.
+	target := filepath.Join(dir, "snapshot.json")
+	if err := os.Mkdir(target, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := replace(target, []byte(want)); err == nil {
+		t.Error("replace() succeeded, want an error")
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || !entries[0].IsDir() {
+		t.Errorf("replace() left %v, want only the directory it couldn't replace", entries)
 	}
 }
 

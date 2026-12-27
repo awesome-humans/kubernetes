@@ -55,10 +55,39 @@ func Update(root, stableFile, scheduleFile string, today time.Time) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(root, filepath.FromSlash(SnapshotFile)), data, 0o644); err != nil {
+	if err := replace(filepath.Join(root, filepath.FromSlash(SnapshotFile)), data); err != nil {
 		return fmt.Errorf("can't write the snapshot: %w", err)
 	}
 	return nil
+}
+
+// replace swaps in a complete new file with the old one's mode, so a failed write can't leave
+// file cut short.
+func replace(file string, data []byte) (err error) {
+	info, err := os.Stat(file)
+	if err != nil {
+		return err
+	}
+	temp, err := os.CreateTemp(filepath.Dir(file), filepath.Base(file)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			temp.Close() // Fails harmlessly when it's already closed.
+			os.Remove(temp.Name())
+		}
+	}()
+	if _, err := temp.Write(data); err != nil {
+		return err
+	}
+	if err := temp.Chmod(info.Mode().Perm()); err != nil {
+		return err
+	}
+	if err := temp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(temp.Name(), file)
 }
 
 // build returns the snapshot as JSON. Every value in it has matched a version or date pattern.
