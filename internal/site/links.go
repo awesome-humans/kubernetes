@@ -87,9 +87,8 @@ func (s *site) link(source, target string, from page) string {
 	switch p, ok := s.pages[resolved]; {
 	case resolved == repo.Roster && anchor != "":
 		return s.rosterLink(source, target, strings.TrimPrefix(anchor, "#"), from)
-	case name == "" && source == repo.Readme:
-		// The overview holds only part of README.md, so the heading might not be on it.
-		return github(repo.Readme, false) + anchor
+	case s.cutFromOverview(resolved, anchor):
+		return github(resolved, false) + anchor
 	case name == "":
 		return target
 	case ok:
@@ -102,6 +101,11 @@ func (s *site) link(source, target string, from page) string {
 		s.report("%s: link to %s resolves to %s, which doesn't exist", source, target, resolved)
 		return target
 	}
+}
+
+// cutFromOverview reports whether a link is to a heading in README.md that the overview leaves out.
+func (s *site) cutFromOverview(name, anchor string) bool {
+	return name == repo.Readme && anchor != "" && !s.overviewAnchors[anchor]
 }
 
 // sourceLink links a source ID to its notes, or to the Citable table when it has none, and links
@@ -133,6 +137,8 @@ func (s *site) absoluteLinks(source, text, profile string, citationFree bool) st
 		resolved := path.Join(path.Dir(source), name)
 		_, hasPage := s.pages[resolved]
 		switch isDir := repo.IsDir(s.fsys, resolved); {
+		case s.cutFromOverview(resolved, anchor):
+			return github(resolved, false) + anchor
 		case isDir && !hasPage:
 			return github(resolved, true) + anchor
 		case !isDir && !repo.IsFile(s.fsys, resolved):

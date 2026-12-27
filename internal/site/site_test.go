@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	readme = "# Awesome Humans of Kubernetes\n\nSee [house opinions](HOUSE-OPINIONS.md), [scope](#scope), and [the roster](AWESOME-HUMANS.md).\n\n" +
+	readme = "# Awesome Humans of Kubernetes\n\nSee [house opinions](HOUSE-OPINIONS.md), [scope](#scope), [layout](#repository-layout), and [the roster](AWESOME-HUMANS.md).\n\n" +
 		"## Scope\n\n- **[Networking](opinions/networking.md):** services\n- **[Security](opinions/security.md):** contexts\n\n" +
 		"## Repository layout\n\n[Licence](LICENSE)\n\n" +
 		"## Maintenance via skills\n\n| Skill | Purpose |\n| --- | --- |\n| [`vet-source`](skills/vet-source/SKILL.md) | Vet a source |\n"
@@ -24,7 +24,7 @@ const (
 		"| `kubernetes-docs` | publication | [Kubernetes: Docs](https://kubernetes.io/docs/) | All | — |\n\n" +
 		"## Watch list\n\n| ID | Kind | Source | Focus | Since |\n| --- | --- | --- | --- | --- |\n| `ada` | person | [Ada's blog](https://ada.example/) | GitOps | 2025 |\n\n" +
 		"## Named references\n\nKEPs.\n\n## Opted out\n\n| ID | Kind | Source | Focus | Since |\n| --- | --- | --- | --- | --- |\n\n" +
-		"## Source notes\n\nEach source's notes.\n\n### `ada`: Watch list\n\n**Discovery-only.** Links to others.\n\n### `bea`: Citable, **Corroborate.**\n\nWrites about security.\n\n" +
+		"## Source notes\n\nEach source's notes.\n\n### `ada`: Citable\n\n**Discovery-only.** Links to others.\n\n### Archive\n\nDated.\n\n### `bea`: Citable, **Corroborate.**\n\nWrites about security.\n\n" +
 		"## Decision log\n\n- 2026-12-27: admitted both.\n"
 
 	security = "---\ntargets: [kubernetes-1.38]\nlast-reviewed: 2026-12-01\nsources: [house:alice, bea, kubernetes-docs]\n---\n\n# Security\n\n" +
@@ -54,7 +54,7 @@ var full = bare.with(files{
 	"README.md":                           readme,
 	"LICENSE":                             "Apache",
 	"AGENTS.md":                           "# Agents\n\nSee [checks](agents/checks.md).\n",
-	"agents/checks.md":                    "# Checks\n\nA bullet reads `[Title](opinions/<file>.md)`. See [the skills](../skills) and [Writing style](https://github.com/awesome-humans/website/blob/main/pages/conventions/writing-style.md#voice).\n",
+	"agents/checks.md":                    "# Checks\n\nSee [scope](../README.md#scope) and [layout](../README.md#repository-layout). A bullet reads `[Title](opinions/<file>.md)`. See [the skills](../skills) and [Writing style](https://github.com/awesome-humans/website/blob/main/pages/conventions/writing-style.md#voice).\n",
 	"HOUSE-OPINIONS.md":                   "# House opinions\n\n/// house | alice\n\n**House:** An example.\n\n///\n",
 	"AWESOME-HUMANS.md":                   rosterText,
 	"opinions/networking.md":              networking,
@@ -128,7 +128,7 @@ func TestPages(t *testing.T) {
 	}{
 		{
 			"index.md",
-			[]string{"[house opinions](house-opinions.md)", "[scope](https://github.com/awesome-humans/kubernetes/blob/main/README.md#scope)", "[the roster](awesome-humans/index.md)"},
+			[]string{"[house opinions](house-opinions.md)", "[scope](#scope)", "[layout](https://github.com/awesome-humans/kubernetes/blob/main/README.md#repository-layout)", "[the roster](awesome-humans/index.md)"},
 			[]string{"Licence"},
 		},
 		{
@@ -163,6 +163,8 @@ func TestPages(t *testing.T) {
 			},
 			nil,
 		},
+		// The notes go with the source's table, whatever their heading says.
+		{"awesome-humans/watch-list.md", []string{"| [`ada`](#ada-citable) |", "Links to others.\n\n### Archive\n\nDated.\n\n</details>"}, nil},
 		{"awesome-humans/decision-log.md", []string{"# Decision log\n"}, nil},
 		{
 			"research/upgrades.md",
@@ -211,6 +213,8 @@ func TestPages(t *testing.T) {
 			[]string{
 				"`[Title](opinions/<file>.md)`",
 				"[the skills](" + site + "skills/)",
+				"[scope](" + site + "#scope)",
+				"[layout](https://github.com/awesome-humans/kubernetes/blob/main/README.md#repository-layout)",
 				"[Writing style](https://awesome-humans.net/raw/none/conventions/writing-style.md.txt#voice)",
 			},
 			nil,

@@ -42,6 +42,7 @@ var (
 type rosterPages struct {
 	order   []page // The pages, in the order the roster fills them.
 	body    map[page]string
+	sources map[string]roster.Source
 	notes   map[string]string   // The heading of each source's notes, by ID.
 	anchors map[string][]anchor // The pages that hold each heading.
 }
@@ -66,6 +67,9 @@ func (s *site) splitRoster() {
 	if !ok {
 		return
 	}
+	// validate-sources reports what's wrong with the roster's shape.
+	parsed, _ := roster.Parse(text)
+	s.roster.sources = parsed.Sources
 	for _, match := range notesHeading.FindAllStringSubmatch(text, -1) {
 		s.roster.notes[match[2]] = match[1]
 	}
@@ -104,13 +108,14 @@ func (s *site) splitRoster() {
 // splitNotes puts each source's notes on the page of the table it's in, collapsed, so that the
 // page reads as a list of sources.
 func (s *site) splitNotes(section string) {
-	for i, note := range splitBefore(section, "### ") {
+	for i, note := range splitBefore(section, "### `") {
 		if i == 0 {
 			s.roster.add(rosterOverview, note)
 			continue
 		}
 		heading, body, _ := strings.Cut(strings.TrimPrefix(note, "### "), "\n")
-		p := notesPage(heading)
+		id, _, _ := strings.Cut(strings.TrimPrefix(heading, "`"), "`")
+		p := s.notesPage(id)
 		// The notes come after the tables, so the page exists by now.
 		if _, ok := s.roster.body[p]; !ok {
 			s.report("%s: no roster page for the notes headed ### %s", repo.Roster, heading)
@@ -120,12 +125,13 @@ func (s *site) splitNotes(section string) {
 	}
 }
 
-// notesPage returns the page for a source's notes, from the standing its heading gives, or "".
-func notesPage(heading string) page {
+// notesPage returns the page of the table that a source is in, or "" when it has none.
+func (s *site) notesPage(id string) page {
+	listed, ok := s.roster.sources[id]
 	switch {
-	case strings.Contains(heading, "`: Citable"):
+	case ok && listed.Standing == roster.Citable:
 		return citablePage
-	case strings.Contains(heading, "`: Watch list"):
+	case ok && listed.Standing == roster.WatchList:
 		return watchListPage
 	default:
 		return ""
@@ -161,7 +167,7 @@ func (s *site) renderRoster() {
 		body := tableID.ReplaceAllStringFunc(s.roster.body[p], func(cell string) string {
 			id := tableID.FindStringSubmatch(cell)[1]
 			heading, ok := s.roster.notes[id]
-			if !ok || notesPage(heading) != p {
+			if !ok || s.notesPage(id) != p {
 				return cell
 			}
 			return "| [`" + id + "`](#" + slug(heading) + ") |"
@@ -208,8 +214,6 @@ type source struct {
 func (s *site) renderSources() {
 	sources := []source{}
 	if text, ok := s.text[repo.Roster]; ok {
-		// validate-sources reports what's wrong with the roster's shape.
-		parsed, _ := roster.Parse(text)
 		sections := splitBefore(text, "## ")
 		for _, standing := range roster.Standings {
 			i := slices.IndexFunc(sections, func(section string) bool { return strings.HasPrefix(section, standing.Heading()) })
@@ -218,7 +222,7 @@ func (s *site) renderSources() {
 				continue
 			}
 			for _, row := range tableRow.FindAllStringSubmatch(sections[i], -1) {
-				if exported, ok := s.source(row, parsed.Sources[row[1]]); ok {
+				if exported, ok := s.source(row, s.roster.sources[row[1]]); ok {
 					sources = append(sources, exported)
 				}
 			}

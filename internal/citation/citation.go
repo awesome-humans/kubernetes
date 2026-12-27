@@ -20,7 +20,14 @@ import (
 	"github.com/awesome-humans/kubernetes/internal/markdown"
 )
 
-var backReference = regexp.MustCompile(`^\((?:the same [a-z]+|[^()\[\]]+, above)\)$`)
+var (
+	// A link to a named thing that goes on in prose is part of the rule, not a citation:
+	// ([`kubectl debug`](https://…) attaches a container).
+	codeInProse = regexp.MustCompile("^\\(\\[`[^`]*`\\]\\([^)\\s]+\\)[^,;)]")
+	// A source or title opens with a capital or a digit, or is an ID with a date. Any other text
+	// before ", above", such as (in the same Pod, above), is prose.
+	backReference = regexp.MustCompile("^\\((?:the same [a-z]+|(?:[A-Z0-9][^()\\[\\]]*|`[a-z0-9-]+`, [0-9-]{10}), above)\\)$")
+)
 
 // Strip returns the text without its citations, each removed with the space before it. Code
 // stays as written.
@@ -88,7 +95,7 @@ func stripLine(line string) string {
 // citation returns the length of the citation or back-reference that text opens with, or 0.
 func citation(text string) int {
 	end := group(text)
-	if strings.HasPrefix(text[:end], "([") || backReference.MatchString(text[:end]) {
+	if strings.HasPrefix(text[:end], "([") && !codeInProse.MatchString(text) || backReference.MatchString(text[:end]) {
 		return end
 	}
 	return 0

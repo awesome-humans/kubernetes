@@ -66,6 +66,9 @@ type site struct {
 	// The files with a copy under raw/, and the profiles whose house opinions each one holds.
 	copied map[string][]string
 	roster rosterPages
+	// README.md up to its layout section, and the anchors of the headings in it.
+	overview        string
+	overviewAnchors map[string]bool
 
 	files    map[page]file
 	findings []string
@@ -86,6 +89,7 @@ func Build(fsys fs.FS, out string, today time.Time) (findings []string, err erro
 		return nil, err
 	}
 	s.mapPages()
+	s.cutOverview()
 	s.splitRoster()
 
 	s.renderDiagrams()

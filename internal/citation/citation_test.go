@@ -21,8 +21,8 @@ func TestStrip(t *testing.T) {
 		},
 		{
 			"back-references",
-			`It's "the usual choice" (the same post). It fails (Kubernetes: Pod Security Standards, above).`,
-			`It's "the usual choice". It fails.`,
+			`It's "the usual choice" (the same post). It fails (Kubernetes: Pod Security Standards, above), and so does this (` + "`bea`" + `, 2026-12-01, above).`,
+			`It's "the usual choice". It fails, and so does this.`,
 		},
 		{
 			"citation that opens a line",
@@ -42,10 +42,12 @@ func TestStrip(t *testing.T) {
 		{"text beyond ASCII", "Naïve — “yes” ([A](https://a.example/)) é", "Naïve — “yes” é"},
 	}
 	unchanged := map[string]string{
-		"other parentheses": "Use `runAsUser` (not 0), as shown above (in the table), or the same way (see below).",
-		"link in the prose": "Read [security.md](security.md#pods), as [Bea: Title](https://a.example/) shows (see [this](https://b.example/)).",
-		"code":              "Write `f([x](y))` here.\n\n```yaml\na: g([b](c))\n```\n",
-		"unclosed group":    "Unclosed ([A: B](https://a.example/), and more",
+		"other parentheses":        "Use `runAsUser` (not 0), as shown above (in the table), or the same way (see below).",
+		"link in the prose":        "Read [security.md](security.md#pods), as [Bea: Title](https://a.example/) shows (see [this](https://b.example/)).",
+		"code":                     "Write `f([x](y))` here.\n\n```yaml\na: g([b](c))\n```\n",
+		"part named above":         "Set `fsGroup` (in the same Pod's `securityContext`, above).",
+		"link that opens a clause": "Attach to it ([`kubectl debug`](https://a.example/) adds a container).",
+		"unclosed group":           "Unclosed ([A: B](https://a.example/), and more",
 	}
 	for name, text := range unchanged {
 		tests = append(tests, struct{ name, text, want string }{name, text, text})

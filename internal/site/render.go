@@ -24,15 +24,22 @@ func (s *site) renderDiagrams() {
 	}
 }
 
-// renderOverview stages README.md up to its layout section, which is about the repository.
-func (s *site) renderOverview() {
+// cutOverview takes README.md up to its layout section, where it turns to the repository.
+func (s *site) cutOverview() {
 	overview, _, ok := strings.Cut(s.text[repo.Readme], "\n## Repository layout")
 	if !ok {
 		s.report("%s: no '## Repository layout' section to end the overview at", repo.Readme)
-		return
 	}
+	s.overview = overview + "\n"
+	s.overviewAnchors = map[string]bool{}
+	for _, match := range anchorSource.FindAllStringSubmatch(s.overview, -1) {
+		s.overviewAnchors["#"+slug(match[2])] = true
+	}
+}
+
+func (s *site) renderOverview() {
 	p := s.pages[repo.Readme]
-	s.write(p, repo.Readme, s.rewrite(repo.Readme, overview+"\n", p))
+	s.write(p, repo.Readme, s.rewrite(repo.Readme, s.overview, p))
 }
 
 func (s *site) renderHouseOpinions() {
