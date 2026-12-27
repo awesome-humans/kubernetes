@@ -1,0 +1,48 @@
+name: Go checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # go.mod's toolchain line decides the Go version, so CI builds with the one the
+      # repository chose.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      # Pin just to a release that was at least two weeks old when picked. The steps below
+      # call its recipes, never go, because the justfile holds every entry point.
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
+        with:
+          tool: just@1.60.0
+
+      - name: Check Go formatting
+        run: just fmt-check
+
+      - name: Lint the checks
+        run: just vet
+
+      - name: Test the checks
+        run: just test
+
+      - name: Verify resource metadata
+        run: just validate-metadata
+
+      - name: Verify the roster and the sources cited against it
+        run: just validate-sources
+
+      - name: Verify README indexes every opinion and skill
+        run: just validate-readme-index
