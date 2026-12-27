@@ -1,19 +1,26 @@
 # Words cspell.jsonc accepts on top of its en-AU and Kubernetes dictionaries: names,
 # identifiers, and terms the dictionaries lack. One per line, sorted case-insensitively.
 # Never add an American spelling. For a quoted title, see AGENTS.md: Writing style.
+Agentgateway
 agentskills
 backticks
 binstall
 Breck
+Codefresh
 envtest
+Evgheni
 frontmatter
 Germain
 gofmt
 Greptile
+ITNEXT
 Kapelonis
 katex
 Kostis
+Kubeconform
+Learnk
 lifecycles
+Liveness
 llms
 lycheecache
 lycheeverse
@@ -21,6 +28,7 @@ mccune
 mckenna
 Melcher
 Rochniak
+Rollouts
 smol
 staticcheck
 syntaxes
@@ -30,5 +38,6 @@ unformatted
 unreviewed
 unsourced
 unvetted
+Velero
 Yurii
 zizmor
