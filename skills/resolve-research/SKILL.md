@@ -22,7 +22,7 @@ This is **editor-only work, so don't fan it out**. The sources were scanned when
 ## Steps
 
 1. **Read the whole topic** at `research/<topic-slug>.md` on the default branch.
-   - The research pull request must have merged, so the topic is reviewed and on record. If it's still open, merge it first.
+   - The research pull request must have merged, so the topic is reviewed and on record. If it's still open, stop and ask the maintainer to review and merge it. Never merge it yourself.
    - Resolve on a new branch and pull request, never on the research branch.
    - The topic's closing section is the promotion plan. It names the target files, and usually the sections. Verify it before you follow it.
 2. **Decide whether to promote or discard.** Ask only if the topic doesn't settle it. **Discard is a normal outcome.** A topic that found "the repository already answers this" confirmed the opinions are complete.
@@ -37,7 +37,7 @@ This is **editor-only work, so don't fan it out**. The sources were scanned when
    - Repeat the strict dry run on every manifest you move over, on the opinion's `targets` and a throwaway cluster of your own, as [agents/writing-opinions.md](../../agents/writing-opinions.md) describes. Check a fragment inside the smallest whole manifest that hosts it. Recheck each recommended tool for advisories at the version the opinion names. Kubernetes and the tools might have moved since the topic was written. Record the new dates, and if an advisory is open, say so in the opinion. No recipe or workflow checks a manifest until phase 6, so list any you couldn't check in the pull request.
 6. **Apply the change to `templates/`** wherever the opinion changes scaffolding, such as a `securityContext` field, a probe, or an API version. `audit-freshness` reports an opinion whose template leaves out a setting it names, so land both together. Add the source IDs to the template's comment header.
 7. **Fix what the research found along the way,** such as a stale example, a colliding path, or a rule enforced with no opinion behind it, in the same pull request.
-8. **Update the metadata** on every file you change: an opinion's frontmatter, or a template's first-line header. Add the promoted source IDs to `sources:`. Update `last-reviewed` only after you verify the content, as [Rules](#rules) describes.
+8. **Update the metadata** on every file you change: an opinion's frontmatter, or a template's first-line header. Add the promoted source IDs to `sources:`. Set `last-reviewed` as [Rules](#rules) describes.
 9. **Delete the research topic file,** and only that file. `research/.gitkeep` keeps the directory after the last topic goes. Commit on the branch `resolve/<topic-slug>`, and open a pull request titled `docs: promote <topic>` or `research: discard <topic>`. Fill in the [`opinion.md`](https://github.com/awesome-humans/.github/blob/main/PULL_REQUEST_TEMPLATE/opinion.md) template, as [agents/maintaining.md](../../agents/maintaining.md) describes. Its **Skill run** section names the topic, the outcome, and the roster ID behind each claim, or why the claim was dropped or held. A discard says "Doesn't apply" under the proposed opinion.
 
 ## Rules
@@ -45,7 +45,7 @@ This is **editor-only work, so don't fan it out**. The sources were scanned when
 - **Only roster-sourced claims and reference facts are promoted.** This gate lets research cite anyone while opinions cite only the roster and its references.
 - **Promotion deletes the topic in the same pull request.** A promoted topic left on disk is a second, unapproved copy of the opinion, and the deletion is what marks it promoted. `audit-freshness` reports a topic that remains. Git history keeps the record.
 - **Promotion uses `docs:`, and discard uses `research:`.** A promotion edits opinions, like any other opinion change. A discard touches only the staging area. Neither uses the `research: <topic>` form that `stage-research` uses to save a topic.
-- **`last-reviewed` means verified against the sources.** If the research is within the freshness tolerance, its verification holds, and today's UTC date is accurate. If not, verify it again first, as [Edge cases](#edge-cases) describes. Dating stale research records a verification that never happened.
+- **`last-reviewed` means verified against the sources.** If the research is within the freshness tolerance, you can promote it without reading its sources again, but the promotion isn't a verification. A new file then takes the topic's `last-reviewed` date, and an existing file keeps its own. Set today's UTC date only when you check every sourced claim in the file in this pull request, as [agents/metadata.md](../../agents/metadata.md) describes. If the research is past the tolerance, verify it again first, as [Edge cases](#edge-cases) describes.
 - **Rewrite the topic; don't paste it.** A topic surveys and weighs. An opinion has to be applied mechanically.
 
 ## Edge cases
