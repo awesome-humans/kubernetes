@@ -26,7 +26,10 @@ Rules:
   - **Every sourced claim was checked, and none is left unverified:** Use the UTC date of the check.
   - **Only some were checked, or only a house block or `targets` changed:** Leave the date as it is.
   - **Claims came in from another file without a new check,** such as a promoted research topic: Compare that file's `last-reviewed` with this one's, and use the earlier. A new file takes the earliest date among the files its claims came from.
-  - **A template:** Its claims are its settings. Check each one against the opinion or source that asks for it.
+  - **A template:** Its claims are the settings it recommends. Check each one against the opinion or source that asks for it. These aren't claims, unless an opinion or source sets a rule for them, such as pinning an image by digest:
+    - A sample value that the reader replaces, such as a name, a label, or an image.
+    - A field that the API requires, such as `kind` or `selector`.
+    - The number in an API version or a version pin, which `audit-freshness` checks.
 - **Use `sources` IDs that exist in `AWESOME-HUMANS.md`,** either in the roster tables or as a house profile's reserved `house:<profile>` ID.
   - The `**Discovery-only.**` and `**Corroborate.**` markings go in a source's section under `## Source notes`, not in its table row.
   - In `opinions/` and `templates/`, the source must also be citable. A watch-list source or a `**Discovery-only.**` source is rejected.
