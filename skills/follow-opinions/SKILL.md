@@ -162,9 +162,19 @@ It removes a whole YAML or JSON document when a `kind` anywhere in it is `Secret
   find "$root" -type l -exec sh -c 'case "$(realpath "$1")/" in "$2"/*) ;; *) echo "$1" ;; esac' _ {} "$root" \;
   ```
 
-  Don't render an overlay or chart that could reach a listed link, directly or through another link, and report it as not rendered. If you aren't sure whether it could, don't render it. Pass only charts and values files inside the project, or inside the scratch copy that the next check makes.
+  Don't render an overlay or chart that could reach a listed link, directly or through another link, and report it as not rendered. If you aren't sure whether it could, don't render it. Pass only charts and values files inside the project, or inside a scratch copy that the next check makes.
 
-- **Look for missing dependencies.** A chart with a dependency in `Chart.yaml` that isn't in `charts/` doesn't render. `helm dependency build` downloads it and writes to the chart's directory, so ask the user first. With their say, copy the whole project with `cp -a <project-root> "$scratch/copy"`, and run it there. Then run the link check again with the copy as the root, because the download can add links, and render from the copy only if it passes. Without an answer, read the local files, and report the chart as not rendered.
+- **Look for missing dependencies.** A chart with a dependency in `Chart.yaml` that isn't in `charts/` doesn't render. `helm dependency build` downloads it and writes to the chart's directory, so ask the user first. Without an answer, read the local files, and report the chart as not rendered. With their say, work in a scratch copy:
+  1. Make a new copy of the whole project for each render, because an earlier copy doesn't have a later edit:
+
+     ```sh
+     copy="$(mktemp -d "$scratch/copy-XXXXXX")"
+     cp -a <project-root>/. "$copy"
+     ```
+
+  2. Run the link check with the copy as the root, before you build. A `charts` link can send the download outside the copy, and an absolute link can lead back to the project. If the chart could reach a listed link, or a dependency's `file://` repository is outside the copy, don't build it, and report it as not rendered.
+  3. Run `helm dependency build <chart-directory>` in the copy.
+  4. Run the link check on the copy again, because the download can add links. Render the chart from the copy only if it can't reach a listed link.
 
 **Then render, in Bash or Zsh,** with a directory of its own for each render. Two overlays or charts often share a name such as `prod`, and a shared file would keep only the last. Use the overlay's or chart's path from the project's root:
 
@@ -180,7 +190,7 @@ mkdir -p "$out"
 helm template <release> <chart-directory> -f <values-file> --kube-version <version> 2> "$out/errors.txt" | awk -f "$scratch/drop-secrets.awk" > "$out/rendered.yaml" || echo "Not rendered: <chart-directory>"
 ```
 
-- **To render again after a change,** use `after` in place of `before`, so you can compare the two.
+- **To render again after a change,** use `after` in place of `before`, so you can compare the two. If the chart needs a scratch copy, make a new one first.
 - **Don't read `errors.txt`,** because an error can quote a Secret. If a render fails, look for the cause in the source. If you can't find it, report the overlay or chart as not rendered, and give the user the command to run themselves.
 - **`kubectl kustomize <overlay>` works in place of `kustomize build`.** It uses the Kustomize version built into `kubectl`, and doesn't contact a cluster.
 - **Read a plain manifest that might hold a Secret through the same filter:** `awk -f "$scratch/drop-secrets.awk" <file>`. Pass one file at a time.
