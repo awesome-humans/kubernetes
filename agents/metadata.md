@@ -33,4 +33,4 @@ Rules:
 - **A JSON template is exempt from the header,** because JSON has no comment syntax. Prefer YAML for a template, so it can have one.
 - **`skills/` are deliberately exempt.** The [Agent Skills specification](https://agentskills.io/specification) defines their frontmatter, they're procedures and not reference material, and nothing reads a date from them. Use `git log` to see when a skill last changed.
 
-Nothing checks these rules yet. Phase 2 of [PLAN.md](../PLAN.md) adds the check.
+`just validate-metadata` checks the fields, dates, and order, and `just validate-sources` checks each ID against the roster.

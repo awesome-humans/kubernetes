@@ -1,5 +1,5 @@
-# Every local and CI entry point (agents/checks.md). CI calls these recipes, never npm directly,
-# so a check runs the same way on every machine. Run `just` to list them.
+# Every local and CI entry point (agents/checks.md). CI calls these recipes, never npm or go
+# directly, so a check runs the same way on every machine. Run `just` to list them.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
@@ -11,12 +11,13 @@ default:
 install:
     npm ci
 
-# Format Markdown, JSON, and YAML
+# Format Markdown, JSON, YAML, and Go
 format:
     npm run format
+    gofmt -w cmd internal
 
-# Check formatting, lint, and spelling together
-check: format-check lint spell
+# Check formatting, lint, and spelling, for prose and Go together
+check: format-check lint spell fmt-check vet
 
 # Check that Prettier leaves Markdown, JSON, JSONC, and YAML unchanged
 format-check:
@@ -31,9 +32,42 @@ lint:
 spell:
     npm run spell
 
+# Check Go formatting
+fmt-check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # gofmt exits 0 even when it lists a file that needs formatting.
+    unformatted="$(gofmt -l cmd internal)"
+    if [ -n "$unformatted" ]; then
+        printf 'Not formatted: run just format\n%s\n' "$unformatted" >&2
+        exit 1
+    fi
+
+# Lint the checks with go vet and staticcheck, and check that go.mod is tidy
+vet:
+    go vet ./...
+    go tool staticcheck ./...
+    go mod tidy -diff
+
+# Run the checks' own tests
+test:
+    go test ./...
+
+# Check the metadata on every opinion, research topic, and template
+validate-metadata:
+    go tool checks validate-metadata
+
+# Check the roster, and every source that opinions and templates cite against it
+validate-sources:
+    go tool checks validate-sources
+
+# Check that README.md indexes every opinion and skill, in order
+validate-readme-index:
+    go tool checks validate-readme-index
+
 # Check every link in the repository with lychee, reusing results under a day old (needs lychee)
 links max_cache_age="1d":
     lychee --config lychee.toml --no-progress --cache --max-cache-age "{{ max_cache_age }}" .
 
 # Run every offline check CI runs
-verify: check
+verify: check test validate-metadata validate-sources validate-readme-index

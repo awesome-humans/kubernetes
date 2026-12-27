@@ -4,7 +4,7 @@
   - A bullet under [Scope](../README.md#scope), in the form `- **[Title](opinions/<file>.md):** one line on what it covers`. Sort the bullets by title, ignoring case.
   - An entry in the [Repository layout](../README.md#repository-layout) tree, sorted by file name.
 
-  The two orders can differ, because a file's title needn't start like its name. When you rename or remove a file, update both places in the same commit. A skill directory and its row in README.md's Maintenance via skills table follow the same rule.
+  The two orders can differ, because a file's title needn't start like its name. When you rename or remove a file, update both places in the same commit. A skill directory and its row in README.md's Maintenance via skills table follow the same rule. `just validate-readme-index` fails the pull request if an entry is missing, out of order, or points at a file that doesn't exist.
 
 - **Mark a skill that runs only in this repository as internal.** Add `internal: "true"` under `metadata` in its `SKILL.md`, so that `npx skills add awesome-humans/kubernetes` doesn't offer it to another project. The three skills a project runs on its own code, `follow-opinions`, `research-topic`, and `review-project`, leave it out. [awesome-humans/website: `ecosystems.toml`](https://github.com/awesome-humans/website/blob/main/ecosystems.toml) lists those three, and the site publishes them.
 

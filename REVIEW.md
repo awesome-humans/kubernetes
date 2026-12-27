@@ -17,7 +17,7 @@ Reserve Important for these. Everything else is Nit at most.
 - **An example the API server would reject.** A manifest in an opinion or template that wouldn't pass the strict dry run in `agents/writing-opinions.md` on the declared `targets`. Cite the line and the error you expect.
 - **A step that touches a real cluster.** A skill, check, or workflow that changes a cluster, reads a Secret, or uses the current `kubectl` context.
 - **A broken skill.** A `SKILL.md` step that names a recipe, script, template, branch prefix, or file that doesn't exist, or that contradicts `AGENTS.md` or `agents/`.
-- **A wrong check.** A check that passes on input it should reject, a change to the exit codes (0 clean, 1 findings, 2 wrong directory), or a new check without a test for the failure it catches.
+- **A wrong check.** In `cmd/` or `internal/`, a check that passes on input it should reject, a change to the exit codes (0 clean, 1 findings, 2 wrong directory), or a new check without a test for the failure it catches.
 - **An unsafe workflow.** A `pull_request_target` job that checks out or runs the pull request's code, a secret passed to a step that doesn't need it, or an action pinned to a tag instead of a commit SHA.
 - **Weaker review rules.** A change to `REVIEW.md`, `AGENTS.md`, or `agents/` that drops an Important item, raises the nit cap, or skips a path or a class of finding, without saying why. The agent reviewer reads all of them from the pull request's own branch, so such a change softens its own review.
 
@@ -27,8 +27,8 @@ Report at most five Nits per review, the ones a reader would notice first. Writi
 
 ## Don't report
 
-- Anything CI already enforces: Prettier, markdownlint, cspell, zizmor, and links.
-- Generated files: `package-lock.json`.
+- Anything CI already enforces: Prettier, markdownlint, cspell, zizmor, `gofmt`, `go vet`, staticcheck, `just validate-metadata`, `just validate-sources`, `just validate-readme-index`, and links.
+- Generated files: `go.sum` and `package-lock.json`.
 - Wording, spelling, or titles inside a third-party quotation or link.
 - An issue the pull request didn't introduce or make worse. Report one as pre-existing only when the changed lines depend on it.
 

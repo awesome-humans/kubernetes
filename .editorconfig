@@ -32,6 +32,11 @@ indent_size = unset
 [*.{json,jsonc,yml,yaml,toml}]
 indent_size = 2
 
+# gofmt indents with tabs, and so does go mod tidy.
+[{*.go,go.mod}]
+indent_style = tab
+indent_size = tab
+
 # The justfile: `just --fmt` indents recipe bodies by four spaces.
 [justfile]
 indent_size = 4

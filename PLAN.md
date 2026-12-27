@@ -40,14 +40,15 @@ CI and Backup have the weakest support. Resources and CI rest on one candidate e
 ## Phases
 
 1. **Scaffold.** This pull request: the prose checks, the agent instructions, and this plan. Afterwards, require `attribution / check`, `format-and-lint`, and `links` in the `protect-main` ruleset.
-2. **Go checks.** Port the validators, the diagrams, and `build-site` from `rust`'s `xtask/`. Let them pass while `opinions/`, `templates/`, and `skills/` don't exist yet. Restore what this scaffold left out because it describes them:
-   - the README's scripts section and diagrams
-   - `agents/site.md`
-   - the index and diagram rules in `agents/maintaining.md`
-   - the checks in `REVIEW.md`'s "Don't report" list
+2. **Go checks.** Port them from `rust`'s `xtask/`, in two pull requests. Let them pass while `opinions/`, `templates/`, and `skills/` don't exist yet.
+   - **The validators:** `validate-metadata`, `validate-sources`, and `validate-readme-index`, with their documentation. Afterwards, require `go-checks` in the `protect-main` ruleset.
+   - **The diagrams and `build-site`:** restore the README's diagrams, `agents/site.md`, the diagram rule in `agents/maintaining.md`, and the diagrams and site build in `REVIEW.md`.
+
+   `validate-template-order` and `build-templates` aren't ported, because they check TOML and Cargo files. The template checks below replace them.
+
 3. **Roster.** Add `AWESOME-HUMANS.md`, vet each candidate, and name the references. Check every other ecosystem's Opted out section before admitting anyone.
 4. **Skills.** Copy and adapt them, and allow a comparison in each rule that asks for one recommendation. Record the differences with `just skills-drift --update` in `website`. Add the version refresh skill and its release watch, the harvest reminder, and the skills check.
-5. **Join the site as `soon`.** Add the preview and dispatch workflows. The repository first needs access to the organisation's Cloudflare secrets.
+5. **Join the site as `soon`.** Add the preview and dispatch workflows.
 6. **First opinion.** Research and resolve Security, with one Deployment template, and go live. Make the checks fail on a missing directory again.
 7. **The other five app topics,** at most two open at a time. Configuration compares Helm and Kustomize, says when each one fits if a citable source supports it, and decides whether a chart template follows.
 8. **The cluster topics.** Check their sources again, then write them, starting with upgrades.
