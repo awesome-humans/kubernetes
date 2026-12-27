@@ -53,3 +53,4 @@ vendored
 Wayback
 Yurii
 zizmor
+valuesinline

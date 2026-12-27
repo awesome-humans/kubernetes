@@ -25,7 +25,7 @@ By default, it follows sourced community practice only. If the user chooses a ho
 ## Safety rules
 
 - **Never change a cluster, and never read from one.** Write files, and leave applying them to the user. Don't use the current `kubectl` context, even for a read or a dry run. A dry run uses a throwaway cluster of your own, as step 6 describes.
-- **Never print a Secret's value,** in the conversation, a commit, or a command. Don't open a file that exists to hold credentials, such as a `.env`, a private key, or a kubeconfig. If you see a credential elsewhere, name its file and line, and leave the value out.
+- **Never print a Secret's value,** in the conversation, a commit, or a command. Don't open a file that exists to hold credentials, such as a `.env`, a private key, or a kubeconfig. Read a kustomization only [through its filter](#read-a-kustomization-without-printing-a-secret). If you see a credential elsewhere, name its file and line, and leave the value out.
 - **Never write a real credential into a manifest or a values file.** Refer to a Secret by name and key, and tell the user which ones it needs.
 - **Never write a name from the project into a command.** A path, a release, or a file name can hold text that the shell runs. Follow [Use names from the project safely](#use-names-from-the-project-safely) in every command.
 - **Never fetch what the project names without the user's say.** That covers a remote base, a chart that isn't vendored, and a custom resource definition.
@@ -189,9 +189,9 @@ It removes a whole YAML or JSON document when a `kind` anywhere in it is `Secret
 
 **Check these before you render:**
 
-- **Look for remote references,** because Kustomize fetches them without asking and has no offline option. Start at the overlay, and follow each local directory it loads. Read every `kustomization.yaml`, `kustomization.yml`, and `Kustomization`:
+- **Look for remote references,** because Kustomize fetches them without asking and has no offline option. Start at the overlay, and follow each local directory it loads. Read every `kustomization.yaml`, `kustomization.yml`, and `Kustomization` through the filter in [Read a kustomization without printing a Secret](#read-a-kustomization-without-printing-a-secret):
   - Check every field that loads something: `resources`, `components`, the deprecated `bases`, `crds`, `configurations`, `openapi`, `generators`, `transformers`, `validators`, `helmCharts`, the files that `configMapGenerator` and `secretGenerator` list, and each file or `path` under `patches`, `patchesStrategicMerge`, `patchesJson6902`, and `replacements`.
-  - Read every entry under `generators`, `transformers`, and `validators` too, whether it's a file, a directory, or YAML written inline. Kustomize runs its built-in plugins without a flag, and one can load an address of its own, such as a `PatchTransformer` with a `path` or a `ConfigMapGenerator` with `files`. Check every value in it that names a file, a directory, or an address, as you check a field above.
+  - Read every entry under `generators`, `transformers`, and `validators` too, whether it's a file, a directory, or YAML written inline. Send each file through the same filter. Kustomize runs its built-in plugins without a flag, and one can load an address of its own, such as a `PatchTransformer` with a `path` or a `ConfigMapGenerator` with `files`. Check every value in it that names a file, a directory, or an address, as you check a field above.
   - Treat an entry as remote unless it's a file or directory that exists inside the project. An address needs no `https://`: `github.com/<owner>/<repo>` and `git@<host>:<path>` are remote too, even if the project holds a directory of that name, because Kustomize reads the address first.
   - If an entry is remote, or you aren't sure what a field loads, ask the user before you build. Without an answer, read the local files, and report the overlay as not rendered.
 - **Look for symbolic links,** because Helm follows one out of the chart, even through a linked directory, and can render the file it points at. This lists every link in the project that leaves it or doesn't resolve:
@@ -240,6 +240,59 @@ helm template --kube-version 1.38 --values "$out/values-1.yaml" -- "$release" "$
 - **Read a plain manifest that might hold a Secret through the same filter:** `awk -f "$scratch/drop-secrets.awk" < "$root/$file"`. Pass one file at a time.
 - **Don't add a flag that fetches or runs something,** such as `--enable-helm`, `--enable-exec`, or `--enable-alpha-plugins` for Kustomize, or `--dependency-update` or `--dry-run=server` for Helm, unless the user agrees. An overlay or chart that needs one is otherwise one you didn't render.
 - **The filter looks for Secrets only.** A password in a ConfigMap or an environment variable still shows, so the rule against printing a credential still applies.
+
+## Read a kustomization without printing a Secret
+
+A `secretGenerator` can hold passwords in plain text under `literals`, and so can a chart's `valuesInline` or an inline patch. So never open a kustomization, or a generator or transformer file, directly or with a search that prints its lines. Save this filter as `read-kustomization.awk` in `$scratch`:
+
+```awk
+# Prints a kustomization with its literals hidden, or nothing when it might hold a Secret in another form.
+function kinds(text) {
+  while (match(text, /(^|[^a-z0-9_])kind["\047]*[ \t\r]*(:|$)/)) {
+    text = substr(text, RSTART + RLENGTH)
+    if (!match(text, /^[ \t]*("[a-z0-9.-]+"|\047[a-z0-9.-]+\047|[a-z0-9.-]+)[ \t\r]*([]#,}]|$)/)) return 1
+    value = substr(text, RSTART, RLENGTH)
+    gsub(/[^a-z0-9]/, "", value)
+    if (value ~ /^secret(list)?$/) return 1
+  }
+  return 0
+}
+{
+  lower = tolower($0)
+  match($0, /^ */)
+  indent = RLENGTH
+  if (lower ~ /\\[xu]/ || lower ~ /^ *\t/ || lower ~ /^[ -]*\?([ \r]|$)/ || lower ~ /(^|[ ,[{])[&*!][a-z0-9!<]/) unsafe = 1
+  if (kinds(lower)) unsafe = 1
+  if (lower ~ /(^|[^a-z0-9_.\/-])(string|binary)?data["\047]*[ \t]*:/) unsafe = 1
+  if (lower ~ /(^|[^a-z0-9_.])\/(string|binary)?data(["\047\/ \t\r]|$)/) unsafe = 1
+  if (lower ~ /^ *#/) { out[NR] = "# HIDDEN"; next }
+  if (hiding && (lower ~ /^[ \r]*$/ || indent > column || (indent == column && lower ~ /^ *-/))) {
+    if (gsub(/"/, "", lower) % 2 || gsub(/\047/, "", lower) % 2) unsafe = 1
+    out[NR] = "# HIDDEN"
+    next
+  }
+  hiding = 0
+  if (lower ~ /(^|[^a-z0-9_])(literals|valuesinline)([^a-z0-9_]|$)/) {
+    if (lower !~ /^[ -]*["\047]?(literals|valuesinline)["\047]? *:[ \r]*$/) unsafe = 1
+    match($0, /^[ -]*/)
+    column = RLENGTH
+    hiding = 1
+  }
+  out[NR] = $0
+}
+END {
+  if (unsafe) print "# NOT SHOWN: this file might hold a Secret that can't be hidden"
+  else for (i = 1; i <= NR; i++) print out[i]
+}
+```
+
+Pass one file at a time:
+
+```sh
+awk -f "$scratch/read-kustomization.awk" < "$root/$file"
+```
+
+It keeps the line numbers, and hides comments and everything under `literals` and `valuesInline`. It shows nothing from a file that uses a form it can't hide safely, such as an inline patch for a Secret or `literals` on one line. Don't open that file another way: list it as not read, and don't render an overlay that loads it, because you can't tell what it fetches. To edit a file with hidden lines, change only the lines you can see, and don't print the rest, in a diff either. If the filter shows nothing, tell the user what to change.
 
 ## Edge cases
 
