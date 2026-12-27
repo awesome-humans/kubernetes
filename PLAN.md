@@ -49,7 +49,7 @@ CI and Backup have the weakest support. Resources and CI rest on one candidate e
 4. **Skills.** Copy and adapt them, and allow a comparison in each rule that asks for one recommendation. Record the differences with `just skills-drift --update` in `website`. Add the version refresh skill and its release watch, the harvest reminder, and the skills check.
 5. **Join the site as `soon`.** Add the preview and dispatch workflows. The repository first needs access to the organisation's Cloudflare secrets.
 6. **First opinion.** Research and resolve Security, with one Deployment template, and go live. Make the checks fail on a missing directory again.
-7. **The other five app topics,** at most two open at a time. Configuration compares Helm and Kustomize, says when each one fits, and decides whether a chart template follows.
+7. **The other five app topics,** at most two open at a time. Configuration compares Helm and Kustomize, says when each one fits if a citable source supports it, and decides whether a chart template follows.
 8. **The cluster topics.** Check their sources again, then write them, starting with upgrades.
 9. **Hold the checks to their style guides,** and delete this plan once the last topic is resolved.
 
