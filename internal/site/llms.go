@@ -31,9 +31,9 @@ func (s *site) renderLLMs() {
 	slices.Sort(profiles)
 	profiles = slices.Compact(profiles)
 
-	s.write("llms.txt", s.llms("", profiles))
+	s.write("llms.txt", "llms.txt", s.llms("", profiles))
 	for _, profile := range profiles {
-		s.write(llmsPage(profile), s.llms(profile, nil))
+		s.write(llmsPage(profile), "the house profile "+profile, s.llms(profile, nil))
 	}
 }
 

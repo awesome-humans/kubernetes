@@ -166,7 +166,7 @@ func (s *site) renderRoster() {
 			}
 			return "| [`" + id + "`](#" + slug(heading) + ") |"
 		})
-		s.write(p, s.rewrite(repo.Roster, strings.TrimRight(body, "\n")+"\n", p))
+		s.write(p, repo.Roster, s.rewrite(repo.Roster, strings.TrimRight(body, "\n")+"\n", p))
 	}
 }
 
@@ -208,6 +208,8 @@ type source struct {
 func (s *site) renderSources() {
 	sources := []source{}
 	if text, ok := s.text[repo.Roster]; ok {
+		// validate-sources reports what's wrong with the roster's shape.
+		parsed, _ := roster.Parse(text)
 		sections := splitBefore(text, "## ")
 		for _, standing := range roster.Standings {
 			i := slices.IndexFunc(sections, func(section string) bool { return strings.HasPrefix(section, standing.Heading()) })
@@ -216,7 +218,7 @@ func (s *site) renderSources() {
 				continue
 			}
 			for _, row := range tableRow.FindAllStringSubmatch(sections[i], -1) {
-				if exported, ok := s.source(row, standing); ok {
+				if exported, ok := s.source(row, parsed.Sources[row[1]]); ok {
 					sources = append(sources, exported)
 				}
 			}
@@ -233,7 +235,7 @@ func (s *site) renderSources() {
 // source exports a table row. A person's name is the start of their link text, before ": ",
 // " (", or "'s", and a publication's is all of it. Since keeps only its year, so
 // "~2016 (old docs)" becomes "~2016".
-func (s *site) source(row []string, standing roster.Standing) (source, bool) {
+func (s *site) source(row []string, listed roster.Source) (source, bool) {
 	id, kind, since := row[1], row[2], strings.TrimSpace(row[5])
 	link := firstLink.FindStringSubmatch(row[3])
 	if link == nil {
@@ -242,7 +244,7 @@ func (s *site) source(row []string, standing roster.Standing) (source, bool) {
 	}
 	exported := source{
 		ID: id, Name: link[1], Kind: kind, URL: link[2],
-		Standing: standing.String(), Focus: strings.TrimSpace(row[4]),
+		Standing: listed.Standing.String(), Focus: strings.TrimSpace(row[4]),
 	}
 	if kind == "person" {
 		exported.Name = personName.FindStringSubmatch(link[1])[1]
@@ -253,11 +255,11 @@ func (s *site) source(row []string, standing roster.Standing) (source, bool) {
 		s.report("%s: the Since cell for '%s' is '%s', not a year, a ~year, or —", repo.Roster, id, since)
 		return source{}, false
 	}
-	switch heading := s.roster.notes[id]; {
-	case strings.Contains(heading, roster.Corroborate):
-		exported.Marking = "corroborate"
-	case strings.Contains(heading, roster.DiscoveryOnly):
+	switch {
+	case listed.DiscoveryOnly:
 		exported.Marking = "discovery-only"
+	case listed.Corroborate:
+		exported.Marking = "corroborate"
 	}
 	return exported, true
 }

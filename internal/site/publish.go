@@ -19,13 +19,13 @@ func (s *site) writeJSON(p page, document any) {
 		s.report("can't encode %s: %v", p, err)
 		return
 	}
-	s.write(p, out.String())
+	s.write(p, string(p), out.String())
 }
 
 // publish writes the files into a temporary directory in out, then moves it to out/kubernetes/,
 // so that never holds half a run. Other ecosystems might have staged beside it, so it replaces
 // nothing else.
-func publish(out string, files []file) (err error) {
+func publish(out string, files map[page]file) (err error) {
 	defer func() {
 		if err != nil {
 			err = fmt.Errorf("can't stage the site: %w", err)
@@ -46,8 +46,8 @@ func publish(out string, files []file) (err error) {
 	}()
 
 	staged := filepath.Join(work, "staged")
-	for _, f := range files {
-		name := filepath.Join(staged, filepath.FromSlash(string(f.page)))
+	for p, f := range files {
+		name := filepath.Join(staged, filepath.FromSlash(string(p)))
 		if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
 			return err
 		}

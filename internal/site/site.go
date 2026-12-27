@@ -43,9 +43,9 @@ type entry struct {
 	path, title, summary string
 }
 
+// A file is one staged file, and what it was made from.
 type file struct {
-	page    page
-	content string
+	source, content string
 }
 
 // A site holds what the repository's files say, then the pages rendered from them.
@@ -67,7 +67,7 @@ type site struct {
 	copied map[string][]string
 	roster rosterPages
 
-	files    []file
+	files    map[page]file
 	findings []string
 }
 
@@ -80,6 +80,7 @@ func Build(fsys fs.FS, out string, today time.Time) (findings []string, err erro
 		text:   map[string]string{},
 		pages:  map[string]page{},
 		copied: map[string][]string{},
+		files:  map[page]file{},
 	}
 	if err := s.load(); err != nil {
 		return nil, err
@@ -110,8 +111,14 @@ func (s *site) report(format string, args ...any) {
 	s.findings = append(s.findings, fmt.Sprintf(format, args...))
 }
 
-func (s *site) write(p page, content string) {
-	s.files = append(s.files, file{p, content})
+// write stages a page made from source. Two sources that land on one page are a finding, because
+// the second would replace the first.
+func (s *site) write(p page, source, content string) {
+	if other, ok := s.files[p]; ok {
+		s.report("%s and %s both land on %s; rename one of them", other.source, source, p)
+		return
+	}
+	s.files[p] = file{source, content}
 }
 
 // load reads every file the site is made from.
@@ -190,10 +197,6 @@ func (s *site) read(names ...string) error {
 // loadResearch lists the topics by title. Resolving a topic deletes it, so every one is open.
 func (s *site) loadResearch(names []string) {
 	for _, name := range names {
-		if path.Base(name) == "index.md" {
-			s.report("%s: the research overview takes this page; rename the topic", name)
-			continue
-		}
 		match := title.FindStringSubmatch(s.text[name])
 		if match == nil {
 			s.report("%s: no '# ' title", name)

@@ -20,7 +20,7 @@ const maxReviewAge = 180
 
 func (s *site) renderDiagrams() {
 	for _, name := range s.diagrams {
-		s.write(s.pages[name], s.text[name])
+		s.write(s.pages[name], name, s.text[name])
 	}
 }
 
@@ -32,12 +32,12 @@ func (s *site) renderOverview() {
 		return
 	}
 	p := s.pages[repo.Readme]
-	s.write(p, s.rewrite(repo.Readme, overview+"\n", p))
+	s.write(p, repo.Readme, s.rewrite(repo.Readme, overview+"\n", p))
 }
 
 func (s *site) renderHouseOpinions() {
 	p := s.pages[repo.HouseOpinions]
-	s.write(p, s.rewrite(repo.HouseOpinions, s.text[repo.HouseOpinions], p))
+	s.write(p, repo.HouseOpinions, s.rewrite(repo.HouseOpinions, s.text[repo.HouseOpinions], p))
 }
 
 func (s *site) renderOpinions() {
@@ -53,7 +53,7 @@ func (s *site) renderOpinions() {
 	for _, opinion := range s.scope {
 		fmt.Fprintf(&index, "- **[%s](%s):** %s\n", opinion.title, path.Base(opinion.path), opinion.summary)
 	}
-	s.write(s.pages[repo.OpinionsDir], index.String())
+	s.write(s.pages[repo.OpinionsDir], "the opinions overview", index.String())
 }
 
 // renderResearch stages the open topics. llms.txt leaves them out, so agents follow only the
@@ -72,7 +72,7 @@ func (s *site) renderResearch() {
 		s.renderWithMeta(topic.path, false, lead)
 		fmt.Fprintf(&index, "- [%s](%s)\n", topic.title, path.Base(topic.path))
 	}
-	s.write(s.pages[repo.ResearchDir], index.String())
+	s.write(s.pages[repo.ResearchDir], "the research overview", index.String())
 }
 
 // renderWithMeta stages an opinion or a research topic, with its metadata under the title in the
@@ -108,7 +108,7 @@ func (s *site) renderWithMeta(name string, showFreshness bool, lead string) {
 	if lead != "" {
 		lead = "\n\n" + lead
 	}
-	s.write(p, staged[:heading[1]]+"\n\n"+
+	s.write(p, name, staged[:heading[1]]+"\n\n"+
 		metaItem("Targets", targetChips(fields["targets"].IDs()))+
 		metaItem("Last reviewed", date)+
 		metaItem("Sources", s.sourceChips(name, fields["sources"].IDs()))+
@@ -165,7 +165,7 @@ func (s *site) renderTemplates() {
 			fmt.Fprintf(&list, "- [`%s`](%s)\n", path.Base(name), s.pages[name].from(index))
 		}
 	}
-	s.write(index, list.String())
+	s.write(index, "the templates overview", list.String())
 }
 
 // renderTemplate stages a template's page: its copy with no house opinions, and each profile's
@@ -183,7 +183,7 @@ func (s *site) renderTemplate(name string) {
 	for _, profile := range s.copied[name] {
 		fmt.Fprintf(&out, "\n/// house | %s\n\n%s With this house profile, the file reads:\n\n%s\n///\n", profile, house.Marking, code(profile))
 	}
-	s.write(p, out.String())
+	s.write(p, name, out.String())
 }
 
 // templateTitle returns a template's path under templates/. A name alone isn't enough, because
@@ -227,9 +227,9 @@ func (s *site) renderSkills() {
 		}
 		p := s.pages[skill.path]
 		heading, rest, _ := strings.Cut(s.rewrite(skill.path, strings.TrimLeft(body, "\n"), p), "\n")
-		s.write(p, heading+"\n\n"+s.fileLinks(skill.path)+"\n"+rest)
+		s.write(p, skill.path, heading+"\n\n"+s.fileLinks(skill.path)+"\n"+rest)
 	}
-	s.write(s.pages[repo.SkillsDir], index.String())
+	s.write(s.pages[repo.SkillsDir], "the skills overview", index.String())
 }
 
 // renderCopies stages the raw copies, for an agent that can fetch the site but not GitHub. An
@@ -237,28 +237,19 @@ func (s *site) renderSkills() {
 // opinion has a citation-free copy beside each. Any other file has one copy, and keeps the house
 // block that it might show as an example.
 func (s *site) renderCopies() {
-	taken := map[page]string{}
 	for _, name := range slices.Sorted(maps.Keys(s.copied)) {
 		for _, profile := range append([]string{""}, s.copied[name]...) {
-			p := rawCopy(name, profile)
-			// Two names that differ only by a leading dot share a copy.
-			if other, ok := taken[p]; ok {
-				s.report("%s: its raw copy lands on %s, as the copy of %s does; rename one of them", name, p, other)
-				continue
-			}
-			taken[p] = name
-
 			text := s.text[name]
 			if isOpinion(name) || isTemplate(name) {
 				text = house.Copy(name, text, profile)
 			}
 			if isOpinion(name) {
-				s.write(citationFreeCopy(name, profile), s.absoluteLinks(name, citation.Strip(text), profile, true))
+				s.write(citationFreeCopy(name, profile), "the citation-free copy of "+name, s.absoluteLinks(name, citation.Strip(text), profile, true))
 			}
 			if isMarkdown(name) {
 				text = s.absoluteLinks(name, text, profile, false)
 			}
-			s.write(p, text)
+			s.write(rawCopy(name, profile), name, text)
 		}
 	}
 }

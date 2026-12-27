@@ -24,7 +24,7 @@ const (
 		"| `kubernetes-docs` | publication | [Kubernetes: Docs](https://kubernetes.io/docs/) | All | — |\n\n" +
 		"## Watch list\n\n| ID | Kind | Source | Focus | Since |\n| --- | --- | --- | --- | --- |\n| `ada` | person | [Ada's blog](https://ada.example/) | GitOps | 2025 |\n\n" +
 		"## Named references\n\nKEPs.\n\n## Opted out\n\n| ID | Kind | Source | Focus | Since |\n| --- | --- | --- | --- | --- |\n\n" +
-		"## Source notes\n\nEach source's notes.\n\n### `bea`: Citable, **Corroborate.**\n\nWrites about security.\n\n" +
+		"## Source notes\n\nEach source's notes.\n\n### `ada`: Watch list\n\n**Discovery-only.** Links to others.\n\n### `bea`: Citable, **Corroborate.**\n\nWrites about security.\n\n" +
 		"## Decision log\n\n- 2026-12-27: admitted both.\n"
 
 	security = "---\ntargets: [kubernetes-1.38]\nlast-reviewed: 2026-12-01\nsources: [house:alice, bea, kubernetes-docs]\n---\n\n# Security\n\n" +
@@ -292,7 +292,7 @@ func TestExports(t *testing.T) {
 			{"House opinions": "house-opinions.md"}
 		]`},
 		{"sources.json", "sources", `[
-			{"id": "ada", "name": "Ada", "kind": "person", "url": "https://ada.example/", "standing": "watch-list", "focus": "GitOps", "since": "2025"},
+			{"id": "ada", "name": "Ada", "kind": "person", "url": "https://ada.example/", "standing": "watch-list", "marking": "discovery-only", "focus": "GitOps", "since": "2025"},
 			{"id": "bea", "name": "Bea Example", "kind": "person", "url": "https://bea.example/", "standing": "citable", "marking": "corroborate", "focus": "Security", "since": "~2017"},
 			{"id": "kubernetes-docs", "name": "Kubernetes: Docs", "kind": "publication", "url": "https://kubernetes.io/docs/", "standing": "citable", "focus": "All", "since": null}
 		]`},
@@ -336,6 +336,14 @@ func TestMissingPartsGetNoPage(t *testing.T) {
 }
 
 func TestFindings(t *testing.T) {
+	const meta = "---\ntargets: [x]\nlast-reviewed: 2026-12-01\nsources: []\n---\n\n"
+	scope := func(names ...string) string {
+		text := "# Kubernetes\n\n"
+		for _, name := range names {
+			text += "- **[X](opinions/" + name + "):** x\n"
+		}
+		return text + "\n## Repository layout\n"
+	}
 	tests := []struct {
 		name  string
 		files files
@@ -363,8 +371,21 @@ func TestFindings(t *testing.T) {
 			"AWESOME-HUMANS.md: no site page for the section headed ## Other; add one in internal/site/roster.go",
 		},
 		{
-			"research topic named index", files{"research/index.md": "# Index\n"},
-			"research/index.md: the research overview takes this page; rename the topic",
+			"research topic named index", files{"research/index.md": meta + "# Index\n"},
+			"research/index.md and the research overview both land on research/index.md; rename one of them",
+		},
+		{
+			"opinion named index", files{"README.md": scope("index.md"), "opinions/index.md": meta + "# Index\n"},
+			"opinions/index.md and the opinions overview both land on opinions/index.md; rename one of them",
+		},
+		{
+			"opinion named as a citation-free copy",
+			files{
+				"README.md":                   scope("x.citation-free.md", "x.md"),
+				"opinions/x.citation-free.md": meta + "# X\n",
+				"opinions/x.md":               meta + "# X\n",
+			},
+			"opinions/x.citation-free.md and the citation-free copy of opinions/x.md both land on raw/none/opinions/x.citation-free.md.txt; rename one of them",
 		},
 		{
 			"skill that doesn't exist", files{"README.md": "# K\n\n## Repository layout\n\n| [`x`](skills/x/SKILL.md) | X |\n"},
@@ -372,7 +393,8 @@ func TestFindings(t *testing.T) {
 		},
 		{
 			"templates that share a copy", files{"templates/.app/a.yaml": "a: 1\n", "templates/app/a.yaml": "a: 1\n"},
-			"templates/app/a.yaml: its raw copy lands on raw/none/templates/app/a.yaml, as the copy of templates/.app/a.yaml does; rename one of them",
+			"templates/.app/a.yaml and templates/app/a.yaml both land on templates/app/a.yaml.md; rename one of them\n" +
+				"templates/.app/a.yaml and templates/app/a.yaml both land on raw/none/templates/app/a.yaml; rename one of them",
 		},
 		{
 			"profile that names a path", files{"templates/a.yaml": "# house:../../x begin\n# house:../../x end\n"},
@@ -382,7 +404,7 @@ func TestFindings(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			out := filepath.Join(t.TempDir(), "out")
-			if got := bare.with(test.files).build(t, out); !slices.Equal(got, []string{test.want}) {
+			if got := strings.Join(bare.with(test.files).build(t, out), "\n"); got != test.want {
 				t.Errorf("findings = %q, want %q", got, test.want)
 			}
 			if _, err := os.Stat(out); !os.IsNotExist(err) {
