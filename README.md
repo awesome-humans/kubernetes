@@ -78,7 +78,7 @@ A part that waits on an unvetted source stays on disk. It goes back through `res
 
 The [`Kubernetes release watch`](.github/workflows/kubernetes-release-watch.yml) workflow compares Kubernetes' own release data with the snapshot in [`.github/state/kubernetes-releases.json`](.github/state/kubernetes-releases.json) every day. The snapshot holds the latest stable minor version, and each supported one with its end-of-life date. When it changes, the workflow opens a pull request that updates only the snapshot. That pull request is the cue to run the `refresh-kubernetes-versions` skill, which phase 4 of [PLAN.md](PLAN.md) adds. A patch release doesn't open one, because opinions target a minor version.
 
-The [`Harvest reminder`](.github/workflows/harvest-reminder.yml) workflow opens a `Harvest due` issue on the 1st of each month, which is the cue to run the `harvest-sources` skill.
+The [`Harvest reminder`](.github/workflows/harvest-reminder.yml) workflow opens a `Harvest due` issue, which is the cue to run the `harvest-sources` skill. It runs only by hand until phase 6 of [PLAN.md](PLAN.md) schedules it monthly.
 
 ## Repository scripts
 

@@ -63,6 +63,31 @@ func TestBuild(t *testing.T) {
 	}
 }
 
+func TestUpdateWritesSnapshot(t *testing.T) {
+	root := t.TempDir()
+	stable := filepath.Join(root, "stable.txt")
+	schedule := filepath.Join(root, "schedule.yaml")
+	committed := filepath.Join(root, filepath.FromSlash(SnapshotFile))
+	if err := os.MkdirAll(filepath.Dir(committed), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for file, content := range map[string]string{stable: "v1.38.0", schedule: valid, committed: "{}\n"} {
+		if err := os.WriteFile(file, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := Update(root, stable, schedule, day(t, "2026-12-27")); err != nil {
+		t.Fatalf("Update() error = %v", err)
+	}
+	got, err := os.ReadFile(committed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != want {
+		t.Errorf("Update() wrote %s, want %s", got, want)
+	}
+}
+
 func TestUpdateLeavesSnapshotOnBadDownload(t *testing.T) {
 	const html = "<!DOCTYPE html><html><body>Sign in</body></html>"
 	replace := func(old, new string) string { return strings.Replace(valid, old, new, 1) }

@@ -21,12 +21,12 @@
 - When you add or rename a subcommand, update the table in [README.md: Repository scripts](../README.md#repository-scripts) and the layout tree.
 - `go.mod` pins the Go toolchain, the YAML parser, and staticcheck. Renovate bumps them.
 
-## Scheduled workflows
+## Release watch and harvest reminder
 
-- **`Kubernetes release watch`** runs `just snapshot-releases` daily, and opens a pull request on `automation/kubernetes-release-watch` when `.github/state/kubernetes-releases.json` changes. Never edit that file by hand. To rebuild it, run the recipe, which needs internet access.
+- **`Kubernetes release watch`** runs `just snapshot-releases` daily, and opens a pull request on `automation/kubernetes-release-watch` when `.github/state/kubernetes-releases.json` changes. Once `main` matches Kubernetes' data, the next run closes that pull request and deletes its branch. Never edit that file by hand. To rebuild it, run the recipe, which needs internet access.
   - `stable.txt` decides the latest version. `schedule.yaml` gives the end-of-life dates, but it lists a version before its release and can keep one after its end of life, so `internal/release` filters both out.
   - When a download fails or doesn't parse, the run fails and the snapshot stays as it was. To test broken data, pass the recipe two `file://` URLs.
-- **`Harvest reminder`** calls `website`'s reusable workflow on the 1st of each month. Renovate bumps its pin.
+- **`Harvest reminder`** calls `website`'s reusable workflow, and runs only by hand until phase 6 of [PLAN.md](../PLAN.md) schedules it monthly. Renovate bumps its pin.
 
 ## Links
 

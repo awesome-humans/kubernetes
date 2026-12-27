@@ -1,10 +1,8 @@
 name: Harvest reminder
 
-# Opens a Harvest due issue on the 1st of each month, through awesome-humans/website's
-# reusable workflow.
+# Opens a Harvest due issue when run by hand, through awesome-humans/website's reusable
+# workflow. Phase 6 of PLAN.md adds the monthly schedule, with the first opinion.
 on:
-  schedule:
-    - cron: "0 6 1 * *" # 06:00 UTC on the 1st of every month
   workflow_dispatch:
 
 permissions: {}

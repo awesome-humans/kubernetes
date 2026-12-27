@@ -8,7 +8,8 @@ name: Kubernetes release watch
 # .github/state/kubernetes-releases.json. To bring opinions/ and templates/ up to date, run the
 # refresh-kubernetes-versions skill. It works on its own branch from main, and copies the
 # snapshot there. Never commit to this workflow's branch: until main has the new snapshot, each
-# run rebuilds it from main and force-pushes it.
+# run rebuilds it from main and force-pushes it. Once main matches Kubernetes' data, the next run
+# closes the pull request and deletes the branch.
 #
 # The last step needs the repository setting "Allow GitHub Actions to create and approve pull
 # requests" (Settings → Actions → General → Workflow permissions).
@@ -49,24 +50,20 @@ jobs:
         id: diff
         run: |
           set -euo pipefail
-          if git diff --quiet -- .github/state/kubernetes-releases.json; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            # A random delimiter, so no line of the diff can close the output early.
-            delimiter="EOF_$(openssl rand -hex 16)"
-            {
-              echo "summary<<$delimiter"
-              git diff -- .github/state/kubernetes-releases.json | grep -E '^[+-] ' || true
-              echo "$delimiter"
-            } >> "$GITHUB_OUTPUT"
-          fi
+          # A random delimiter, so no line of the diff can close the output early.
+          delimiter="EOF_$(openssl rand -hex 16)"
+          {
+            echo "summary<<$delimiter"
+            git diff -- .github/state/kubernetes-releases.json | grep -E '^[+-] ' || true
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Open the trigger pull request
-        if: steps.diff.outputs.changed == 'true'
+      # Runs without a change too, so it can close a pull request that main has caught up with.
+      - name: Open, update, or close the trigger pull request
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         with:
           branch: automation/kubernetes-release-watch
+          delete-branch: true
           title: "chore: update the supported Kubernetes versions snapshot"
           commit-message: "chore: update the supported Kubernetes versions snapshot"
           labels: kubernetes-release
@@ -77,7 +74,7 @@ jobs:
             ${{ steps.diff.outputs.summary }}
             ```
 
-            **This pull request doesn't update the opinions or templates.** It only refreshes `.github/state/kubernetes-releases.json`. To bring them up to date, run the `refresh-kubernetes-versions` skill. It works on its own branch, `refresh/kubernetes-<version>`, and copies this snapshot there, so close this pull request once that one merges. Don't commit to this branch: the next run of the workflow overwrites it.
+            **This pull request doesn't update the opinions or templates.** It only refreshes `.github/state/kubernetes-releases.json`. To bring them up to date, run the `refresh-kubernetes-versions` skill. It works on its own branch, `refresh/kubernetes-<version>`, and copies this snapshot there. Once that pull request merges, the workflow's next run closes this one. Don't commit to this branch: the next run of the workflow overwrites it.
 
             The data comes from [stable.txt][1] and the [release schedule][2].
 
