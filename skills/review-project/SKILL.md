@@ -262,26 +262,36 @@ function kinds(text) {
   }
   return 0
 }
+# Says whether a line is complete, so that no quoted or bracketed value runs on to the next.
+function complete(text) {
+  sub(/\r$/, "", text)
+  if (text ~ /^(---)? *$/) return 1
+  if (text ~ /\t/) return 0
+  sub(/^ *(- +)*/, "", text)
+  sub(/^("[a-z0-9_.\/-]+"|\047[a-z0-9_.\/-]+\047|[a-z0-9_.\/][a-z0-9_.\/-]*) *:( +|$)/, "", text)
+  if (text ~ /^-? *$/ || text ~ /^[|>][0-9+-]* *$/) return 1
+  if (text ~ /^("[^"\\]*"|\047[^\047]*\047|\[[^]["\047{}#:]*\]|\{[^]["\047{}#]*\}) *( #.*)?$/) return 1
+  return text ~ /^(-[^ -]|[^] "\047[{}#&*!|>%@`?,-])/ && text !~ /:( |$)/
+}
 {
   lower = tolower($0)
   match($0, /^ */)
   indent = RLENGTH
   if (lower ~ /\\[xu]/ || lower ~ /^ *\t/ || lower ~ /(^|[ ,[{-])\?([ \r]|$)/ || lower ~ /\\\r?$/ || lower ~ /(^|[ ,[{])[&*!][a-z0-9!<]/) unsafe = 1
+  if (lower ~ /\r./ || index(lower, "\302\205") || index(lower, "\342\200\250") || index(lower, "\342\200\251")) unsafe = 1 # YAML breaks a line here, and awk doesn't
   if (kinds(lower)) unsafe = 1
   quotes = lower
   if (lower !~ /^ *#/ && gsub(/"/, "", quotes) % 2) unsafe = 1
   if (lower ~ /(^|[^a-z0-9_.\/-])(string|binary)?data["\047]*[ \t]*:/) unsafe = 1
   if (lower ~ /(^|[^a-z0-9_.])\/(string|binary)?data(["\047\/ \t\r]|$)/) unsafe = 1
   if (lower ~ /^ *#/) { out[NR] = "# HIDDEN"; next }
-  brackets = lower
-  if (gsub(/[[{]/, "", brackets) != gsub(/[]}]/, "", brackets)) irregular = 1
+  if (!complete(lower)) irregular = 1
   if (hiding && (lower ~ /^[ \r]*$/ || indent > column || (indent == column && lower ~ /^ *-/))) {
-    if (gsub(/\047/, "", lower) % 2) unsafe = 1
     out[NR] = "# HIDDEN"
     next
   }
   hiding = 0
-  if (lower !~ /^ *(- +)*("[a-z0-9_.\/-]+"|\047[a-z0-9_.\/-]+\047|[a-z0-9_.\/-]+) *:([ \r]|$)/ && lower !~ /^ *- +[^ [{]/ && lower !~ /^(---)?[ \r]*$/) irregular = 1
+  if (lower !~ /^ *(- +)*("[a-z0-9_.\/-]+"|\047[a-z0-9_.\/-]+\047|[a-z0-9_.\/-]+) *:([ \r]|$)/ && lower !~ /^ *- +[^ ]/ && lower !~ /^(---)?[ \r]*$/) irregular = 1
   if (lower ~ /(^|[^a-z0-9_])(literals|valuesinline)([^a-z0-9_]|$)/) {
     if (lower !~ /^[ -]*["\047]?(literals|valuesinline)["\047]? *:[ \r]*$/) unsafe = 1
     match($0, /^[ -]*/)
@@ -302,7 +312,7 @@ Pass one file at a time:
 awk -f "$scratch/read-kustomization.awk" < "$root/$file"
 ```
 
-It keeps the line numbers, and hides comments and everything under `literals` and `valuesInline`. It shows nothing from a file that uses a form it can't hide safely, such as an inline patch for a Secret, or a file with `literals` that's written as JSON. Don't open that file another way: list it as not read, and don't render an overlay that loads it, because you can't tell what it fetches.
+It keeps the line numbers, and hides comments and everything under `literals` and `valuesInline`. It shows nothing from a file that uses a form it can't hide safely, such as an inline patch for a Secret, or a file with `literals` that's written as JSON or has a value split across lines. Don't open that file another way: list it as not read, and don't render an overlay that loads it, because you can't tell what it fetches.
 
 ## Edge cases
 
