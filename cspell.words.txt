@@ -13,6 +13,8 @@ Greptile
 Kapelonis
 katex
 Kostis
+lifecycles
+llms
 lycheecache
 lycheeverse
 mccune

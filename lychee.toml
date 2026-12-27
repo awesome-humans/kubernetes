@@ -28,7 +28,8 @@ user_agent = "Mozilla/5.0 (compatible; lychee link checker; +https://github.com/
 accept = ["200", "203", "206", "403", "429"]
 
 # package-lock.json needs no entry: lychee extracts no URLs from it.
-exclude_path = ["node_modules"]
+# build/ is what just build-site stages.
+exclude_path = ["node_modules", "build"]
 
 # Example URLs, which are placeholders, not real links.
 exclude = ["^https://example\\."]

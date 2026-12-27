@@ -29,6 +29,7 @@
     ".claude",
     "package-lock.json",
     "assets/diagrams",
+    "build",
   ],
 
   "overrides": [

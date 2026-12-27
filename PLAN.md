@@ -41,8 +41,8 @@ CI and Backup have the weakest support. Resources and CI rest on one candidate e
 
 1. **Scaffold.** This pull request: the prose checks, the agent instructions, and this plan. Afterwards, require `attribution / check`, `format-and-lint`, and `links` in the `protect-main` ruleset.
 2. **Go checks.** Port them from `rust`'s `xtask/`, in two pull requests. Let them pass while `opinions/`, `templates/`, and `skills/` don't exist yet.
-   - **The validators:** `validate-metadata`, `validate-sources`, and `validate-readme-index`, with their documentation. Afterwards, require `go-checks` in the `protect-main` ruleset.
-   - **The diagrams and `build-site`:** restore the README's diagrams, `agents/site.md`, the diagram rule in `agents/maintaining.md`, and the diagrams and site build in `REVIEW.md`.
+   - **The validators:** `validate-metadata`, `validate-sources`, and `validate-readme-index`, with their documentation. Done in [#3](https://github.com/awesome-humans/kubernetes/pull/3).
+   - **The diagrams and `build-site`:** this pull request. It restores the README's diagrams, `agents/site.md`, the diagram rule in `agents/maintaining.md`, and the diagrams and site build in `REVIEW.md`.
 
    `validate-template-order` and `build-templates` aren't ported, because they check TOML and Cargo files. The template checks below replace them.
 

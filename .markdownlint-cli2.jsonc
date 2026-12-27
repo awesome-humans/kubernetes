@@ -11,7 +11,8 @@
     "MD013": false,
   },
   "globs": ["**/*.md"],
+  // build/ is what just build-site stages.
   // .claude/skills is a local symlink to skills/ (see AGENTS.md: Skills), and
   // markdownlint follows symlinks, so linting it reports every finding twice.
-  "ignores": ["node_modules", ".claude"],
+  "ignores": ["node_modules", ".claude", "build"],
 }

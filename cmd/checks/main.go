@@ -1,8 +1,9 @@
-// Checks runs this repository's own content checks, one subcommand each. Run them from the
-// repository root through just, or as go tool checks <name>.
+// Checks runs this repository's own content checks, and draws its diagrams and stages its pages
+// of awesome-humans.net, one subcommand each. Run them from the repository root through just, or
+// as go tool checks <name>.
 //
-// It exits 0 when clean, 1 for findings or a file it can't read, and 2 when it isn't run from
-// the repository root or doesn't recognise its arguments. CI and the skills read these codes.
+// It exits 0 when clean, 1 for findings or a file it can't read or write, and 2 when it isn't run
+// from the repository root or doesn't recognise its arguments. CI and the skills read these codes.
 package main
 
 import (
@@ -10,9 +11,13 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
+	"time"
 
 	"github.com/awesome-humans/kubernetes/internal/check"
+	"github.com/awesome-humans/kubernetes/internal/diagram"
 	"github.com/awesome-humans/kubernetes/internal/repo"
+	"github.com/awesome-humans/kubernetes/internal/site"
 )
 
 const (
@@ -26,12 +31,39 @@ const usage = `Usage: go tool checks <name>
   validate-metadata      Check the metadata on every opinion, research topic, and template
   validate-sources       Check the roster, and every source cited against it
   validate-readme-index  Check that README.md indexes every opinion and skill, in order
+  export-diagrams        Draw the SVG diagrams in assets/diagrams/
+  build-site <out>       Stage the /kubernetes/ pages of awesome-humans.net in <out>/kubernetes/
 `
 
-var checks = map[string]func(fs.FS) (check.Report, error){
-	"validate-metadata":     check.Metadata,
-	"validate-sources":      check.Sources,
-	"validate-readme-index": check.ReadmeIndex,
+type command struct {
+	args int // How many arguments it takes after its name.
+	run  func(fsys fs.FS, args []string) (check.Report, error)
+}
+
+var commands = map[string]command{
+	"validate-metadata":     {run: validate(check.Metadata)},
+	"validate-sources":      {run: validate(check.Sources)},
+	"validate-readme-index": {run: validate(check.ReadmeIndex)},
+	"export-diagrams":       {run: exportDiagrams},
+	"build-site":            {args: 1, run: buildSite},
+}
+
+func validate(run func(fs.FS) (check.Report, error)) func(fs.FS, []string) (check.Report, error) {
+	return func(fsys fs.FS, _ []string) (check.Report, error) { return run(fsys) }
+}
+
+func exportDiagrams(fs.FS, []string) (check.Report, error) {
+	err := diagram.Export(filepath.FromSlash(repo.DiagramsDir))
+	return check.Report{Summary: "Drew the diagrams in " + repo.DiagramsDir + "/."}, err
+}
+
+func buildSite(fsys fs.FS, args []string) (check.Report, error) {
+	findings, err := site.Build(fsys, args[0], time.Now().UTC())
+	return check.Report{
+		Failure:  "Site staging failed:",
+		Findings: findings,
+		Summary:  "Staged the site in " + filepath.Join(args[0], "kubernetes") + ".",
+	}, err
 }
 
 func main() {
@@ -39,7 +71,13 @@ func main() {
 }
 
 func run(args []string, fsys fs.FS, stdout, stderr io.Writer) int {
-	if len(args) != 1 || checks[args[0]] == nil {
+	if len(args) == 0 {
+		fmt.Fprint(stderr, usage)
+		return exitUsage
+	}
+	name, args := args[0], args[1:]
+	command, ok := commands[name]
+	if !ok || len(args) != command.args {
 		fmt.Fprint(stderr, usage)
 		return exitUsage
 	}
@@ -48,9 +86,9 @@ func run(args []string, fsys fs.FS, stdout, stderr io.Writer) int {
 		return exitUsage
 	}
 
-	report, err := checks[args[0]](fsys)
+	report, err := command.run(fsys, args)
 	if err != nil {
-		fmt.Fprintf(stderr, "%s: %v\n", args[0], err)
+		fmt.Fprintf(stderr, "%s: %v\n", name, err)
 		return exitFindings
 	}
 	if len(report.Findings) == 0 {
