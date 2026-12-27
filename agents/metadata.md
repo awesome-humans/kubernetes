@@ -12,7 +12,7 @@ sources: [kubernetes-blog, kubernetes-docs] # ids from AWESOME-HUMANS.md, sorted
 ---
 ```
 
-A `research/` topic has no status field. Promoting or discarding a topic deletes it, so a topic on disk is unresolved by definition, and a status could only ever read `open`. For details, see the `stage-research` and `resolve-research` skills.
+A `research/` topic has no status field. Promoting or discarding a topic deletes it, so a topic on disk is unresolved by definition, and a status could only ever read `open`. For details, see the [`stage-research`](../skills/stage-research/SKILL.md) and [`resolve-research`](../skills/resolve-research/SKILL.md) skills.
 
 **`templates/` use a first-line comment header.** In a YAML file, a `---` line starts a new document, so a tool would read frontmatter as a manifest of its own. The same fields go in a `#` comment instead, separated by pipes after a fixed marker:
 

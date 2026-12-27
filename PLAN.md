@@ -52,8 +52,10 @@ Add another candidate only when it fills a gap or replaces one.
    `validate-template-order` and `build-templates` aren't ported, because they check TOML and Cargo files. The template checks below replace them.
 
 3. **Roster.** This pull request: add [AWESOME-HUMANS.md](AWESOME-HUMANS.md), vet each candidate, and name the references. Check every other ecosystem's Opted out section before admitting anyone.
-4. **Skills.** Copy and adapt them, and allow a comparison in each rule that asks for one recommendation. Record the differences with `just skills-drift --update` in `website`. Add the version refresh skill and its release watch, the harvest reminder, and the skills check.
-   - **The release watch and the harvest reminder:** this pull request.
+4. **Skills.** Copy and adapt them, and allow a comparison in each rule that asks for one recommendation. Record the differences with `just skills-drift --update` in `website`.
+   - **The seven maintenance skills and the skills check:** this pull request.
+   - **The release watch and the harvest reminder:** done in [#6](https://github.com/awesome-humans/kubernetes/pull/6). The reminder has no schedule until phase 6.
+   - **Still to add:** the version refresh skill, `follow-opinions`, `research-topic`, and `review-project`.
 5. **Join the site as `soon`.** Add the preview and dispatch workflows.
 6. **First opinion.** Research and resolve Security, with one Deployment template, and go live. Make the checks fail on a missing directory again. Restore the monthly schedule in `harvest-reminder.yml`: 06:00 UTC on the 1st, as in `rust`.
 7. **The other five app topics,** at most two open at a time. Configuration compares Helm and Kustomize, says when each one fits if a citable source supports it, and decides whether a chart template follows.
