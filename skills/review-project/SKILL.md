@@ -99,6 +99,7 @@ By default, it checks sourced community practice only. If the user names a house
    - A depth-1 clone has no earlier commit to branch from. Clone without `--depth 1`, or run `git fetch origin <full SHA>`. An abbreviated SHA is rejected.
    - If you must branch from a default branch that has moved, recheck the files behind each finding, and say which changed. A fix written against a file that has since changed can apply cleanly and still be wrong.
    - Edit the source, not rendered output or a vendored file. Render again as step 3 does, and compare the result with the first render, so that only the intended fields change. Say that no API server has checked it.
+   - The renders can't show a change in a document the filter removed. If [the rule for removed documents](#render-without-printing-a-secret) lets you open its source, compare that source, and every patch and value that reaches it, from before and after the fix. Say in the report that you compared only the source. Otherwise, run `git diff --stat` on its source, which prints file names and line counts, but no values. Outside git, compare the file with a copy from before the edit, using `cmp`. Report the document's fix as not checked, and say whether its source changed.
    - Never apply the fix to a cluster. The user, or the target's own pipeline, does that.
    - In commit messages, pull requests, and comments in the target, name this repository `awesome-humans/kubernetes`.
 
@@ -119,7 +120,7 @@ function scan(line, value) {
     }
     value = substr(line, RSTART, RLENGTH)
     gsub(/[^a-z0-9]/, "", value)
-    if (value ~ /^secret(list)?$/) unsafe = 1
+    if (value ~ /^secret(list)?$/) unsafe = secret = 1
     readable = 1
   }
 }
@@ -140,10 +141,11 @@ function word(line) {
 }
 function flush_document() {
   if (content) number++
+  reason = !secret ? "has an unreadable kind" : kind ~ /^Secret(List)?$/ ? "is a Secret" : "has a Secret, or a reference to one, inside it"
   if (readable && !unsafe) printf "%s", document
-  else if (content) print "# REMOVED, not reviewed: document " number ", " (kind ? kind : "unreadable kind") " " (namespace ? namespace "/" : "") (name ? name : "(no readable name)") source
+  else if (content) print "# REMOVED, not reviewed: document " number ", " (kind ? kind : "unknown kind") " " (namespace ? namespace "/" : "") (name ? name : "(no readable name)") ", which " reason source
   document = source = kind = name = namespace = ""
-  readable = unsafe = content = in_metadata = metadata_indent = 0
+  readable = unsafe = secret = content = in_metadata = metadata_indent = 0
 }
 /^---([ \t\r]|$)/ { flush_document() }
 /^# Source: [A-Za-z0-9_.\/-]+\r?$/ { source = ", from " $3; sub(/\r/, "", source) }
@@ -152,7 +154,7 @@ function flush_document() {
 END { flush_document() }
 ```
 
-It removes a whole YAML or JSON document when a `kind` anywhere in it is `Secret`, or isn't one plain or quoted word on the same line. So it also removes some that hold no Secret, such as a Gateway that refers to a certificate, or a custom resource definition. A comment marks each one, with its position, and its kind, namespace, and name where the filter can read them. The comment stays the same when the document's content changes, so two renders can't show a change in it. Read the source of a document that only refers to a Secret, and list every other removed document in the report as not reviewed.
+It removes a whole YAML or JSON document when a `kind` anywhere in it is `Secret`, or isn't one plain or quoted word on the same line. So it also removes some that hold no Secret, such as a Gateway that refers to a certificate, or a custom resource definition. A comment marks each one, with its position, the reason, and its kind, namespace, and name where the filter can read them. The comment stays the same when the document's content changes, so two renders can't show a change in it. Open its source only if the comment gives its kind, that kind can only refer to a Secret, as a Gateway does, and no other document in the file might hold one. Never open the source for a `Secret`, a `List`, an unreadable kind, or a custom resource that can embed other manifests. If you aren't sure, don't open it. List every removed document whose source you didn't read in the report as not reviewed.
 
 **Check these before you render:**
 
@@ -168,9 +170,9 @@ It removes a whole YAML or JSON document when a `kind` anywhere in it is `Secret
   find "$root" -type l -exec sh -c 'case "$(realpath "$1")/" in "$2"/*) ;; *) echo "$1" ;; esac' _ {} "$root" \;
   ```
 
-  Don't render an overlay or chart that could reach a listed link, directly or through another link, and list it as not rendered. If you aren't sure whether it could, don't render it. Pass only charts and values files inside the target.
+  Don't render an overlay or chart that could reach a listed link, directly or through another link, and list it as not rendered. If you aren't sure whether it could, don't render it. Pass only charts and values files inside the target, or inside the scratch copy that the next check makes.
 
-- **Look for missing dependencies.** A chart with a dependency in `Chart.yaml` that isn't in `charts/` doesn't render. `helm dependency build` downloads it and writes to the chart's directory, so ask the user first, and run it in a scratch copy. Without an answer, review the local files, and list the chart as not rendered.
+- **Look for missing dependencies.** A chart with a dependency in `Chart.yaml` that isn't in `charts/` doesn't render. `helm dependency build` downloads it and writes to the chart's directory, so ask the user first. With their say, copy the whole target with `cp -a <target-root> "$scratch/copy"`, and run it there. Then run the link check again with the copy as the root, because the download can add links, and render from the copy only if it passes. Without an answer, review the local files, and list the chart as not rendered.
 
 **Then render, in Bash or Zsh,** with a directory of its own for each render. Two overlays or charts often share a name such as `prod`, and a shared file would keep only the last. Use the overlay's or chart's path from the target's root:
 
