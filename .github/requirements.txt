@@ -1,0 +1,4 @@
+# The Python tools: zizmor for just lint.
+# Pinned, so a new release arrives in a Renovate pull request for review, instead of
+# changing what CI accepts without anyone noticing.
+zizmor==1.33.1

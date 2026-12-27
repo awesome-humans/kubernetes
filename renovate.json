@@ -1,0 +1,40 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommitTypeAll(chore)",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "timezone": "Australia/Adelaide",
+  "schedule": ["before 9am on monday"],
+  "prConcurrentLimit": 3,
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "description": "Markdown tooling moves together: prettier, markdownlint, and cspell gate the same checks, so review them in one PR.",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["devDependencies"],
+      "groupName": "markdown tooling"
+    },
+    {
+      "description": "Bump every action in one pull request. The bumps are mechanical, and CI runs the workflows on that pull request.",
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions"
+    },
+    {
+      "description": "Everything under templates/ is CONTENT, not this repository's dependencies: the API versions and the image references are part of the advice. The version refresh skill maintains them, checks them against their sources, and updates each template's header comment. A bot bumping a version alone would leave the header wrong, and audit-freshness couldn't tell a reviewed pin from an unreviewed one.",
+      "matchFileNames": ["templates/**"],
+      "enabled": false
+    },
+    {
+      "description": "The workflows pin each tool that taiki-e/install-action installs to a release at least two weeks old when picked. minimumReleaseAge holds Renovate to that, and strict keeps a younger release from being offered at all. The rule matches the tool names alone, so it applies whichever manager detects them: today the github-actions manager reads the action's tool input as uses-with dependencies.",
+      "matchDepNames": ["just", "lychee"],
+      "minimumReleaseAge": "14 days",
+      "internalChecksFilter": "strict"
+    }
+  ],
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "schedule": ["at any time"]
+  }
+}

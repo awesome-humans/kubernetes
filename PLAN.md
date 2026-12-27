@@ -1,0 +1,62 @@
+# Plan: awesome-humans/kubernetes
+
+This plan sets up `awesome-humans/kubernetes`: opinionated best practices for Kubernetes, made the same way as [`dotnet`](https://github.com/awesome-humans/dotnet) and [`rust`](https://github.com/awesome-humans/rust), and published as the `/kubernetes/` section of [awesome-humans.net](https://awesome-humans.net/). It follows the stages in [New ecosystems](https://github.com/awesome-humans/website/blob/main/pages/conventions/new-ecosystems.md), and says only what's particular to Kubernetes. The research behind it is in [website#272](https://github.com/awesome-humans/website/issues/272).
+
+Written 2026-12-27. Delete this file in the pull request that resolves the last topic.
+
+## Decisions
+
+- **Audience:** people deploying apps, and people running clusters. Each opinion says which it's for.
+- **Admission:** two years of sustained writing, as in every ecosystem.
+- **Target:** the latest stable minor version, 1.38 when this was written.
+- **Checks:** written in Go, with the same recipes and exit codes as `dotnet` and `rust`. Go has no opinions here. [agents/checks.md](agents/checks.md#scripts) names the style guides the checks follow.
+- **Tool choices:** where no citable source picks a tool, compare two, or three at most. Each pro and con is a fact, linked to the tool's own documentation. Kubernetes tests this format before another ecosystem uses it.
+- **Templates:** plain manifests with Kustomize in the first version, and no Helm chart. The Configuration opinion still covers Helm.
+- **Safety:** the skills never change a cluster or read Secrets. A read-only `review-cluster` skill waits for the cluster topics.
+- **Maintenance skills:** copied from an existing ecosystem, with `website`'s `just skills-drift` covering the copy.
+- **When to stop:** the trial stops if fewer than four of the six app topics become opinions. If only the cluster topics stall, the app half ships alone.
+
+## Topics
+
+None of these candidates is admitted yet. Each needs `vet-source`. The Kubernetes documentation and blog are candidates for every topic.
+
+| Topic              | For      | Candidates                                               |
+| ------------------ | -------- | -------------------------------------------------------- |
+| Security           | Apps     | Rory McCune, LearnKube                                   |
+| Workloads          | Apps     | LearnKube, Colin Breck                                   |
+| Resources          | Apps     | LearnKube                                                |
+| Networking         | Apps     | Rory McCune, LearnKube, John Howard                      |
+| Configuration      | Apps     | Brian Grant, John Howard, and a writer in favour of Helm |
+| CI                 | Apps     | Yurii Rochniak                                           |
+| Upgrades           | Clusters | TauCeti blog, Denis Germain                              |
+| Admission policy   | Clusters | LearnKube, Rory McCune, Denis Germain                    |
+| Access and tenancy | Clusters | Rory McCune, LearnKube                                   |
+| Backup             | Clusters | Robert Melcher, The Linux Notes                          |
+| GitOps             | Clusters | Kostis Kapelonis, and a comparison for the tool          |
+| Network plugins    | Clusters | A comparison, with Denis Germain and Rory McCune         |
+
+CI and Backup have the weakest support. Resources and CI rest on one candidate each. Add another candidate only when it fills a gap or replaces one.
+
+## Phases
+
+1. **Scaffold.** This pull request: the prose checks, the agent instructions, and this plan. Afterwards, require `attribution / check`, `format-and-lint`, and `links` in the `protect-main` ruleset.
+2. **Go checks.** Port the validators, the diagrams, and `build-site` from `rust`'s `xtask/`. Let them pass while `opinions/`, `templates/`, and `skills/` don't exist yet. Restore what this scaffold left out because it describes them:
+   - the README's scripts section and diagrams
+   - `agents/site.md`
+   - the index and diagram rules in `agents/maintaining.md`
+   - the checks in `REVIEW.md`'s "Don't report" list
+3. **Roster.** Add `AWESOME-HUMANS.md`, vet each candidate, and name the references. Check every other ecosystem's Opted out section before admitting anyone.
+4. **Skills.** Copy and adapt them, and allow a comparison in each rule that asks for one recommendation. Record the differences with `just skills-drift --update` in `website`. Add the version refresh skill and its release watch, the harvest reminder, and the skills check.
+5. **Join the site as `soon`.** Add the preview and dispatch workflows. The repository first needs access to the organisation's Cloudflare secrets.
+6. **First opinion.** Research and resolve Security, with one Deployment template, and go live. Make the checks fail on a missing directory again.
+7. **The other five app topics,** at most two open at a time. Configuration compares Helm and Kustomize, says when each one fits if a citable source supports it, and decides whether a chart template follows.
+8. **The cluster topics.** Check their sources again, then write them, starting with upgrades.
+9. **Hold the checks to their style guides,** and delete this plan once the last topic is resolved.
+
+## Template checks
+
+Phase 6 adds these with the first template:
+
+1. **On the files, for each pull request:** strict decoding and the `restricted` Pod Security level through Kubernetes' own Go packages, then `kustomize build` and kube-linter.
+2. **Against a real API server, for each pull request:** a server-side dry run on each supported minor version, through envtest. A trial took 2 to 4 seconds a version, with no Docker.
+3. **On a temporary cluster, weekly:** kind, for what only a running pod shows. This one is untested.
