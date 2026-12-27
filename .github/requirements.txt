@@ -1,4 +1,5 @@
-# The Python tools: zizmor for just lint.
+# The Python tools: skills-ref for just validate-skills, and zizmor for just lint.
 # Pinned, so a new release arrives in a Renovate pull request for review, instead of
 # changing what CI accepts without anyone noticing.
+skills-ref==0.1.1
 zizmor==1.33.1

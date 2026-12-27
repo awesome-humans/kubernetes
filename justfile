@@ -53,6 +53,31 @@ vet:
 test:
     go test ./...
 
+# Validate every skill against the Agent Skills specification (needs skills-ref from .github/requirements.txt)
+validate-skills:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # An unmatched glob would otherwise loop once over the literal pattern, so the
+    # empty-directory check below could never fire.
+    shopt -s nullglob
+    if ! command -v agentskills > /dev/null; then
+        echo "agentskills isn't installed: run uv tool install skills-ref --with-requirements .github/requirements.txt" >&2
+        exit 1
+    fi
+    status=0
+    found=0
+    for dir in skills/*/; do
+        found=1
+        if ! agentskills validate "$dir"; then
+            status=1
+        fi
+    done
+    if [ "$found" -eq 0 ]; then
+        echo "No skill directories found under skills/" >&2
+        status=1
+    fi
+    exit "$status"
+
 # Check the metadata on every opinion, research topic, and template
 validate-metadata:
     go tool checks validate-metadata
@@ -88,4 +113,4 @@ links max_cache_age="1d":
     lychee --config lychee.toml --no-progress --cache --max-cache-age "{{ max_cache_age }}" .
 
 # Run every offline check CI runs. It redraws the diagrams, and fails until you commit any it changes
-verify: check test validate-metadata validate-sources validate-readme-index check-diagrams build-site
+verify: check test validate-skills validate-metadata validate-sources validate-readme-index check-diagrams build-site
