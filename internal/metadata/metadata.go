@@ -50,16 +50,16 @@ func (v Value) IsEmpty() bool {
 	}
 }
 
-// IDs returns a list's items, or the comma-separated items in a header's text.
+// IDs returns a list's items, or the comma-separated items in a header's text. Each is trimmed,
+// and a blank one is kept, so a check can report it.
 func (v Value) IDs() []string {
-	if v.Kind == List {
-		return v.Items
+	items := v.Items
+	if v.Kind == Text && v.Text != "" {
+		items = strings.Split(v.Text, ",")
 	}
-	var ids []string
-	for id := range strings.SplitSeq(v.Text, ",") {
-		if id = strings.TrimSpace(id); id != "" {
-			ids = append(ids, id)
-		}
+	ids := make([]string, len(items))
+	for i, item := range items {
+		ids[i] = strings.TrimSpace(item)
 	}
 	return ids
 }

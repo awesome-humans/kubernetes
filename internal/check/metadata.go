@@ -79,7 +79,7 @@ func (r *Report) checkFields(name string, fields metadata.Fields, forbidden []st
 		}
 		if ids := value.IDs(); value.Kind == metadata.Other {
 			r.add("%s: '%s' must be a list", name, field)
-		} else if len(ids) == 0 || slices.Contains(ids, "") {
+		} else if slices.Contains(ids, "") {
 			r.add("%s: '%s' has an empty item", name, field)
 		}
 	}
@@ -97,8 +97,9 @@ func (r *Report) checkFields(name string, fields metadata.Fields, forbidden []st
 		}
 	}
 
-	// In a sorted list, two edits that add the same source land on the same line.
-	if ids := fields["sources"].IDs(); !slices.IsSorted(ids) {
+	// In a sorted list, two edits that add the same source land on the same line. A blank item is
+	// reported above, and has no place in the order.
+	if ids := fields["sources"].IDs(); !slices.IsSorted(ids) && !slices.Contains(ids, "") {
 		r.add("%s: 'sources' isn't sorted; expected [%s]", name, strings.Join(slices.Sorted(slices.Values(ids)), ", "))
 	}
 }

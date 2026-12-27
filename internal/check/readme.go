@@ -20,7 +20,7 @@ var (
 	sectionHeading = regexp.MustCompile(`(?m)^## (.*)$`)
 	// A Scope bullet's bold title: its text and target when it's a link, in groups 1 and 2, or
 	// its plain text in group 3.
-	scopeBullet  = regexp.MustCompile(`(?m)^- \*\*(?:\[([^\]]+)\]\(([^)#\s]+)[^)]*\)|([^*]+?):?\*\*)`)
+	scopeBullet  = regexp.MustCompile(`(?m)^- \*\*(?:\[([^\]]+)\]\(([^)#\s]+)(?:#[^)\s]*)?(?:\s+"[^"]*")?\)|([^*]+?):?\*\*)`)
 	treeNode     = regexp.MustCompile(`^[├└]── (\S+)`)
 	markdownFile = regexp.MustCompile(`[\w.-]+\.md`)
 	// A table's first cell is a skill's name in backticks, bare or linked.

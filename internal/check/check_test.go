@@ -90,12 +90,16 @@ func TestMetadata(t *testing.T) {
 			"opinions/security.md: missing or empty metadata field 'last-reviewed'",
 		}},
 		{"targets that name nothing", valid.with(files{
-			"opinions/a.md":      strings.Replace(validOpinion, "[kubernetes-1.38]", "{}", 1),
-			"opinions/b.md":      strings.Replace(validOpinion, "[kubernetes-1.38]", "[null]", 1),
-			"templates/job.yaml": strings.Replace(validTemplate, "kubernetes-1.38", ",", 1),
+			"opinions/a.md":       strings.Replace(validOpinion, "[kubernetes-1.38]", "{}", 1),
+			"opinions/b.md":       strings.Replace(validOpinion, "[kubernetes-1.38]", "[null]", 1),
+			"opinions/c.md":       strings.Replace(validOpinion, "[kubernetes-1.38]", `[" "]`, 1),
+			"templates/cron.yaml": strings.Replace(validTemplate, "sources: ", "sources: bea, , ", 1),
+			"templates/job.yaml":  strings.Replace(validTemplate, "kubernetes-1.38", ",", 1),
 		}), []string{
 			"opinions/a.md: 'targets' must be a list",
 			"opinions/b.md: 'targets' has an empty item",
+			"opinions/c.md: 'targets' has an empty item",
+			"templates/cron.yaml: 'sources' has an empty item",
 			"templates/job.yaml: 'targets' has an empty item",
 		}},
 		{"only a JSON template", files{"templates/values.json": "{}"}, nil},
@@ -192,6 +196,10 @@ func TestReadmeIndex(t *testing.T) {
 			"README.md: 'Maintenance via skills' table has no row for `harvest-sources`",
 		}},
 		{"opinion linked only from an unused definition and a bullet's text", replace("- **[Security](opinions/security.md):** contexts\n- **Clusters:** covered above\n", "- **Clusters:** see [Security](opinions/security.md)\n\n[security]: opinions/security.md\n"), []string{
+			"README.md: Scope has no bullet linking to opinions/security.md: add one when adding an opinion",
+		}},
+		{"title link with an anchor and a quoted title", replace("(opinions/security.md)", `(opinions/security.md#context "Security")`), nil},
+		{"title link with an unquoted title", replace("(opinions/security.md)", "(opinions/security.md the contexts)"), []string{
 			"README.md: Scope has no bullet linking to opinions/security.md: add one when adding an opinion",
 		}},
 		{"stale opinion", without("opinions/resources.md"), []string{

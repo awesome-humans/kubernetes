@@ -3,6 +3,7 @@ package check
 import (
 	"fmt"
 	"io/fs"
+	"slices"
 	"strings"
 
 	"github.com/awesome-humans/kubernetes/internal/house"
@@ -76,7 +77,7 @@ func (r *Report) citingFiles(fsys fs.FS) ([]citing, error) {
 			r.add("%s: 'sources' must be a list", name)
 			continue
 		}
-		files = append(files, citing{name: name, text: text, ids: sources.IDs()})
+		files = append(files, citing{name: name, text: text, ids: citedIDs(sources)})
 	}
 	for _, name := range repo.WithHeader(templates) {
 		text, err := repo.Read(fsys, name)
@@ -87,9 +88,14 @@ func (r *Report) citingFiles(fsys fs.FS) ([]citing, error) {
 		if err != nil {
 			continue
 		}
-		files = append(files, citing{name: name, text: text, ids: fields["sources"].IDs()})
+		files = append(files, citing{name: name, text: text, ids: citedIDs(fields["sources"])})
 	}
 	return files, nil
+}
+
+// citedIDs returns the IDs in a sources list, without the blank items that Metadata reports.
+func citedIDs(sources metadata.Value) []string {
+	return slices.DeleteFunc(sources.IDs(), func(id string) bool { return id == "" })
 }
 
 func (r *Report) checkCitations(file citing, sources roster.Roster) {
