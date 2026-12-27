@@ -10,7 +10,7 @@ Reserve Important for these. Everything else is Nit at most.
 
 - **An unsourced claim.** A new or changed choice or judgement in `opinions/` or `templates/` that no ID in the file's `sources` supports, or that relies on a link used as a reference to support it. Don't report a reference fact that its reference states, such as a field's default or the version that added it. The [admission criteria](https://github.com/awesome-humans/website/blob/main/pages/conventions/admission-criteria.md#reserved-ids-markings-and-references) define all three terms. Quote the claim and name the source IDs the file lists.
 - **A misquoted source.** The text says a roster source recommends something that the cited page doesn't say, or states a reference fact that its reference doesn't state. Quote the sentence from the source, with its link, or don't report it.
-- **Guidance from an unvetted source,** folded in instead of proposed through `vet-source`.
+- **Guidance from an unvetted source,** folded in instead of proposed through [`vet-source`](skills/vet-source/SKILL.md).
 - **A rule changed inside a research pull request.** A pull request that adds or changes a topic in `research/` and also changes a rule in `AGENTS.md`, `agents/`, `AWESOME-HUMANS.md`, or a `SKILL.md` that research applies. The rule needs its own pull request, so every open topic can be checked against it.
 - **A house opinion out of place.** A `**House:**` rule outside a `/// house | <profile>` block or a `house:<profile>` region, sourced text edited or deleted to make room for a house opinion, or a block whose profile isn't in `sources`.
 - **A downgrade.** An example, template pin, or `targets:` value that moves to an older Kubernetes minor version or API version without saying why, or an alpha or beta feature presented as the opinion instead of a "Coming next" note.
@@ -27,7 +27,7 @@ Report at most five Nits per review, the ones a reader would notice first. Writi
 
 ## Don't report
 
-- Anything CI already enforces: Prettier, markdownlint, cspell, zizmor, `gofmt`, `go vet`, staticcheck, `just validate-metadata`, `just validate-sources`, `just validate-readme-index`, redrawn diagrams, links, and staging the site.
+- Anything CI already enforces: Prettier, markdownlint, cspell, zizmor, `gofmt`, `go vet`, staticcheck, `just validate-metadata`, `just validate-sources`, `just validate-readme-index`, `just validate-skills`, redrawn diagrams, links, and staging the site.
 - Generated files: `assets/diagrams/`, `go.sum`, and `package-lock.json`.
 - Wording, spelling, or titles inside a third-party quotation or link.
 - An issue the pull request didn't introduce or make worse. Report one as pre-existing only when the changed lines depend on it.

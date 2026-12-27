@@ -23,7 +23,7 @@ Every resource records when it was last reviewed against its sources. [agents/me
 
 Every opinion will cite a vetted source: a person, such as Rory McCune or John Howard, or a publication, such as the Kubernetes documentation or blog. A source is admitted on its track record: at least two years of sustained writing, with depth, accuracy, and an independent view. Videos, talks, and podcasts are out of scope for now, because an opinion cites text a reader can check. [AWESOME-HUMANS.md](AWESOME-HUMANS.md) has the roster and the criteria.
 
-This diagram shows how a source is admitted and what its standing allows. The admission criteria are canonical over it.
+This diagram shows how a source is admitted and what its standing allows. The [admission criteria](AWESOME-HUMANS.md#admission-criteria) and the [`vet-source`](skills/vet-source/SKILL.md) skill are canonical over it.
 
 ![Source standing: vet-source sorts a candidate into citable, watch list or declined, and a citable source is unmarked, Corroborate or Discovery-only](assets/diagrams/source-standing.svg)
 
@@ -45,6 +45,8 @@ A house opinion is a preference from experience, not from a vetted source. Each 
 ├── agents/                   ← on-demand agent instructions that AGENTS.md indexes
 ├── assets/diagrams/          ← generated SVG diagrams: rerun the recipe, never edit by hand
 ├── cmd/checks/               ← this repository's own CI checks, one subcommand each
+├── research/                 ← saved research topics (staging: promote or discard)
+├── skills/                   ← agent skills: see Maintenance via skills
 └── internal/
     ├── check/                ← one function per check
     ├── citation/             ← removes citations, for the site's citation-free copies
@@ -59,15 +61,29 @@ A house opinion is a preference from experience, not from a vetted source. Each 
 
 ## Maintenance via skills
 
-Agent skills will apply the opinions in a project, check a project against them, and keep them current. Phase 4 of [PLAN.md](PLAN.md) adds them, and this diagram shows how they'll work together.
+Agent skills keep the opinions current. They follow the [Agent Skills specification](https://agentskills.io/specification), so any compliant agent can run them. Each skill is a directory under [`skills/`](skills) with a `SKILL.md` file.
 
-Every skill that changes this repository works on its own branch, and its changes land through a pull request that passes CI, gets an agent review, and passes the maintainer's review. The three report-only skills change nothing here. The diagram leaves out `follow-opinions` and `research-topic`, because they only write to the project they run in.
+The rest of phase 4 in [PLAN.md](PLAN.md) adds four more. `follow-opinions` will apply the opinions in your own project, `review-project` will check a project against them, `research-topic` will answer a Kubernetes question from them, and `refresh-kubernetes-versions` will move them to each new minor version.
+
+The skills split work by cost. Lower-cost worker agents run the web searches and source scans in parallel. The strongest available model is the editor, and only the editor writes to the opinions and templates.
+
+Every skill that changes this repository works on its own branch, and its changes land through a pull request that passes CI, gets an agent review, and passes the maintainer's review. The three report-only skills change nothing here. The diagram leaves out `follow-opinions` and `research-topic`, because they only write to the project they run in. Each `SKILL.md` is canonical over this diagram.
 
 ![Maintenance pipeline: each skill except follow-opinions and research-topic, from what starts it, through CI checks, an agent review, and the maintainer's review, to the roster, research, or the opinions and templates; audit-freshness, review-opinions, and review-project only report](assets/diagrams/maintenance-pipeline.svg)
 
+| Skill                                                        | Purpose                                                                                     |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| [`audit-freshness`](skills/audit-freshness/SKILL.md)         | Report resources whose `last-reviewed` date or target version has drifted past tolerance    |
+| [`harvest-sources`](skills/harvest-sources/SKILL.md)         | Scan the awesome-humans sources for new posts, and add notable guidance to the opinions     |
+| [`resolve-research`](skills/resolve-research/SKILL.md)       | Resolve a saved research topic by weaving it into the opinions and templates, or discard it |
+| [`review-opinions`](skills/review-opinions/SKILL.md)         | Check that the opinions and templates agree with their cited sources and with each other    |
+| [`stage-research`](skills/stage-research/SKILL.md)           | Research a Kubernetes topic, and save it under `research/` with citations                   |
+| [`vet-source`](skills/vet-source/SKILL.md)                   | Evaluate a candidate source against the track-record criteria and admit or decline          |
+| [`weave-house-opinion`](skills/weave-house-opinion/SKILL.md) | Weave a house profile's opinion into the opinions and templates, visibly marked as House    |
+
 ### Research lifecycle
 
-Research is staged, never merged in place. `stage-research` saves the evidence, and `resolve-research` decides what becomes an opinion and deletes the file in the same pull request. A topic on disk is unresolved.
+Research is staged, never merged in place. [`stage-research`](skills/stage-research/SKILL.md) saves the evidence, and [`resolve-research`](skills/resolve-research/SKILL.md) decides what becomes an opinion and deletes the file in the same pull request. A topic on disk is unresolved. The two `SKILL.md` files are canonical over this diagram.
 
 ![Research lifecycle: stage-research saves a topic under research/, and resolve-research promotes, discards or partly promotes it](assets/diagrams/research-lifecycle.svg)
 
@@ -75,10 +91,11 @@ A part that waits on an unvetted source stays on disk. It goes back through `res
 
 ## Repository scripts
 
-[`cmd/checks`](cmd/checks) holds the pull request checks as one Go command, with one subcommand each, and the [`justfile`](justfile) runs them. CI calls the same recipes, so a check runs the same way everywhere.
+[`cmd/checks`](cmd/checks) holds the content checks as one Go command, with one subcommand each, and the [`justfile`](justfile) runs them. `just validate-skills` runs a separate Python tool. CI calls the same recipes, so a check runs the same way everywhere.
 
 | Recipe                       | Checks                                                                                                                                                                                                                                                                                                                                                                                   |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `just validate-skills`       | Every skill under `skills/` passes the Agent Skills specification's reference validator, `skills-ref`, pinned in `.github/requirements.txt`                                                                                                                                                                                                                                              |
 | `just validate-metadata`     | Every resource under `opinions/`, `research/`, and `templates/` has `targets`, `last-reviewed`, and `sources`, with an ISO 8601 date and a sorted `sources` list                                                                                                                                                                                                                         |
 | `just validate-sources`      | Every source ID in `opinions/` and `templates/` is on the roster in [AWESOME-HUMANS.md](AWESOME-HUMANS.md) and is citable. Each `house:<profile>` ID has a house block or region of that profile, and every house opinion sits inside one. The roster tables and notes sections are sorted by ID, no ID appears twice, every notes section matches a row, and the Citable count is right |
 | `just validate-readme-index` | This README lists every opinion and skill, and lists nothing that doesn't exist. Scope is sorted by title, the layout tree by file name, and the skills table by skill name                                                                                                                                                                                                              |

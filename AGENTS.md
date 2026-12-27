@@ -6,7 +6,7 @@ This repository defines opinionated best practices for Kubernetes. This file tel
 
 - **The source of truth for "what good looks like" on Kubernetes.** Each topic has one file under `opinions/`, and [README.md: Scope](README.md#scope) indexes them. Each opinion says whether it's for people deploying apps or people running clusters.
 - **Copy-paste-ready template files** under `templates/` that encode those opinions.
-- **Skills that keep it current,** under `skills/`. Every resource records when it was last reviewed.
+- **Skills that keep it current,** under [`skills/`](skills). Every resource records when it was last reviewed.
 
 The repository is **LLM- and agent-agnostic**. Skills follow the [Agent Skills specification](https://agentskills.io/specification), and nothing here assumes a specific agent.
 
@@ -14,7 +14,7 @@ The repository is **LLM- and agent-agnostic**. Skills follow the [Agent Skills s
 
 Skills live at the specification's canonical path, `skills/<name>/SKILL.md`. Read and follow them from there. If your harness only discovers skills in a directory of its own, symlink that directory to `skills/` locally and keep the link out of git. Don't restructure the repository to suit a harness.
 
-**The repository is being set up.** [PLAN.md](PLAN.md) has the phases. Until each one lands, the directories, skills, and files it adds are named in backticks, not linked. Until phase 4, run a maintenance skill from the [`rust` repository's copy](https://github.com/awesome-humans/rust/tree/main/skills), and write its result here.
+**The repository is being set up.** [PLAN.md](PLAN.md) has the phases. Until each one lands, the directories, skills, and files it adds are named in backticks, not linked. The maintenance skills are here, and the rest of phase 4 adds `follow-opinions`, `research-topic`, `review-project`, and `refresh-kubernetes-versions`. Until then, follow the [`rust` repository's copy](https://github.com/awesome-humans/rust/tree/main/skills) of one of those, and write its result here.
 
 ## Using this repository as a reference
 
@@ -27,11 +27,11 @@ When you write or review Kubernetes manifests for another project:
 
 ## Maintaining this repository
 
-- **Trace every choice and judgement to a source in [AWESOME-HUMANS.md](AWESOME-HUMANS.md).** A reference fact needs only its reference, as the next rule says. The one exception is a **house opinion**: a house profile's preference from experience, such as the maintainer's, recorded through [HOUSE-OPINIONS.md](HOUSE-OPINIONS.md) and the `weave-house-opinion` skill. It sits in a house block beside the sourced text and cites `house:<profile>`, and [awesome-humans/website: House opinions](https://github.com/awesome-humans/website/blob/main/pages/conventions/house-opinions.md#how-this-works) is the canonical definition of its format, its marking, how it relates to the sourced text, and contributor adoption. Work from that section, not a paraphrase.
-- **Don't fold in guidance from unvetted sources.** Propose the source for admission with the `vet-source` skill instead. Linking a named tool's own documentation as a **reference** doesn't count. A reference supports a **reference fact** without a roster source, and only corroborates a choice or a judgement. For all three definitions, see [awesome-humans/website: Admission criteria](https://github.com/awesome-humans/website/blob/main/pages/conventions/admission-criteria.md#reserved-ids-markings-and-references).
+- **Trace every choice and judgement to a source in [AWESOME-HUMANS.md](AWESOME-HUMANS.md).** A reference fact needs only its reference, as the next rule says. The one exception is a **house opinion**: a house profile's preference from experience, such as the maintainer's, recorded through [HOUSE-OPINIONS.md](HOUSE-OPINIONS.md) and the [`weave-house-opinion`](skills/weave-house-opinion/SKILL.md) skill. It sits in a house block beside the sourced text and cites `house:<profile>`, and [awesome-humans/website: House opinions](https://github.com/awesome-humans/website/blob/main/pages/conventions/house-opinions.md#how-this-works) is the canonical definition of its format, its marking, how it relates to the sourced text, and contributor adoption. Work from that section, not a paraphrase.
+- **Don't fold in guidance from unvetted sources.** Propose the source for admission with the [`vet-source`](skills/vet-source/SKILL.md) skill instead. Linking a named tool's own documentation as a **reference** doesn't count. A reference supports a **reference fact** without a roster source, and only corroborates a choice or a judgement. For all three definitions, see [awesome-humans/website: Admission criteria](https://github.com/awesome-humans/website/blob/main/pages/conventions/admission-criteria.md#reserved-ids-markings-and-references).
 - **Target the latest stable Kubernetes minor version.** Say so when advice needs a newer version than the oldest one Kubernetes still supports. You can mention an alpha or beta feature in a clearly marked "Coming next" note, but never make it the opinion.
 - **Cover what holds on any conformant cluster.** Leave a setting that only one provider has to that provider's documentation.
-- **Use a skill instead of an ad hoc edit when one covers the work,** such as a content scan (`harvest-sources`) or a staleness check (`audit-freshness`).
+- **Use a skill instead of an ad hoc edit when one covers the work,** such as a content scan ([`harvest-sources`](skills/harvest-sources/SKILL.md)) or a staleness check ([`audit-freshness`](skills/audit-freshness/SKILL.md)). README.md's [Maintenance via skills](README.md#maintenance-via-skills) table lists them all.
 - **Keep opinions opinionated.** Give one recommendation, not a menu. An alternative gets at most one line on the cost that rules it out. The one exception is a tool choice that no citable source makes. Compare two tools, or three at most, and link each pro and con to the tool's own documentation as a reference fact.
 - **Never change a cluster or read a Secret.** No skill here does either. A check that needs an API server starts its own, and never uses the current `kubectl` context.
 - **Start every piece of work in a new git worktree,** with `git worktree add -b <branch> <dir> main`. Never switch branches in place. Read [agents/worktrees.md](agents/worktrees.md) for branch and directory names.
