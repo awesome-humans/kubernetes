@@ -124,7 +124,7 @@ A shell runs a `$(...)` or a command in backquotes that's part of a name, and a 
 2. **Stop at a name that single quotes can't hold:** one with a single quote, a line break, or another control character. Don't escape it. Leave out what it names, and report it as not checked. This lists each one, with `?` for a control character:
 
    ```sh
-   LC_ALL=C find "$root" \( -name "*'*" -o -name '*[[:cntrl:]]*' \) -exec sh -c 'printf "%s" "$1" | tr "[:cntrl:]" "?"; echo' _ {} \;
+   LC_ALL=C find "$root/" \( -name "*'*" -o -name '*[[:cntrl:]]*' \) -exec sh -c 'printf "%s" "$1" | tr "[:cntrl:]" "?"; echo' _ {} \;
    ```
 
 3. **Start each path with `"$root/`,** where `root` is absolute, so it can't start with `-`. Put `--` before any other name.
