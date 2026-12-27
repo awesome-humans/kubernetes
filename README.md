@@ -2,7 +2,7 @@
 
 An agentic take on [awesome-kubernetes](https://github.com/ramitsurana/awesome-kubernetes): opinionated guidance for your coding agent, distilled from the writing of awesome humans. Instead of a list of links, it gives one recommendation per question, and each opinion cites its sources. It documents current best practice for Kubernetes, and changes as Kubernetes evolves.
 
-**This repository is being set up, and has no opinions yet.** [PLAN.md](PLAN.md) has the topics and the phases.
+**This repository is being set up, and has no opinions yet.** [PLAN.md](PLAN.md) has the topics and the phases. **Review by 2027-03-31.**
 
 ## Scope
 
@@ -64,7 +64,7 @@ A house opinion is a preference from experience, not from a vetted source. Each 
 
 Agent skills keep the opinions current. They follow the [Agent Skills specification](https://agentskills.io/specification), so any compliant agent can run them. Each skill is a directory under [`skills/`](skills) with a `SKILL.md` file.
 
-The rest of phase 4 in [PLAN.md](PLAN.md) adds four more. `follow-opinions` will apply the opinions in your own project, `review-project` will check a project against them, `research-topic` will answer a Kubernetes question from them, and `refresh-kubernetes-versions` will move them to each new minor version.
+The rest of phase 4 in [PLAN.md](PLAN.md) adds four more. `follow-opinions` will apply the opinions in your own project, `review-project` will check a project against them, `research-topic` will answer a Kubernetes question from them, and `refresh-kubernetes-versions` will move them to each new minor version. **Review by 2027-03-31.**
 
 The skills split work by cost. Lower-cost worker agents run the web searches and source scans in parallel. The strongest available model is the editor, and only the editor writes to the opinions and templates.
 
@@ -92,9 +92,13 @@ A part that waits on an unvetted source stays on disk. It goes back through `res
 
 ### Release watch automation
 
-The [`Kubernetes release watch`](.github/workflows/kubernetes-release-watch.yml) workflow compares Kubernetes' own release data with the snapshot in [`.github/state/kubernetes-releases.json`](.github/state/kubernetes-releases.json) every day. The snapshot holds the latest stable minor version, and each supported one with its end-of-life date. When it changes, the workflow opens a pull request that updates only the snapshot. That pull request is the cue to run the `refresh-kubernetes-versions` skill, which phase 4 of [PLAN.md](PLAN.md) adds. A patch release doesn't open one, because opinions target a minor version.
+The [`Kubernetes release watch`](.github/workflows/kubernetes-release-watch.yml) workflow compares Kubernetes' own release data with the snapshot in [`.github/state/kubernetes-releases.json`](.github/state/kubernetes-releases.json) every day. The snapshot holds the latest stable minor version, and each supported one with its end-of-life date. When it changes, the workflow opens a pull request that updates only the snapshot. That pull request is the cue to run the `refresh-kubernetes-versions` skill. A patch release doesn't open one, because opinions target a minor version.
 
-The [`Harvest reminder`](.github/workflows/harvest-reminder.yml) workflow opens a `Harvest due` issue, which is the cue to run the [`harvest-sources`](skills/harvest-sources/SKILL.md) skill. It runs only by hand until phase 6 of [PLAN.md](PLAN.md) schedules it monthly.
+Phase 4 of [PLAN.md](PLAN.md) adds the `refresh-kubernetes-versions` skill. **Review by 2027-03-31.**
+
+The [`Harvest reminder`](.github/workflows/harvest-reminder.yml) workflow opens a `Harvest due` issue, which is the cue to run the [`harvest-sources`](skills/harvest-sources/SKILL.md) skill.
+
+The `Harvest reminder` workflow runs only by hand until phase 6 of [PLAN.md](PLAN.md) schedules it monthly. **Review by 2027-03-31.**
 
 ## Repository scripts
 
