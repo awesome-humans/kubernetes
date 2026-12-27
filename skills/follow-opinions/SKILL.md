@@ -274,6 +274,7 @@ function complete(text) {
   indent = RLENGTH
   if (lower ~ /\\[xu]/ || lower ~ /^ *\t/ || lower ~ /(^|[ ,[{-])\?([ \r]|$)/ || lower ~ /\\\r?$/ || lower ~ /(^|[ ,[{])[&*!][a-z0-9!<]/) unsafe = 1
   if (lower ~ /\r./ || index(lower, "\302\205") || index(lower, "\342\200\250") || index(lower, "\342\200\251")) unsafe = 1 # YAML breaks a line here, and awk doesn't
+  if (lower !~ /^ *#/ && lower ~ /[^\001-\177]/) unsafe = 1 # Go reads a key with the letter U+017F as one with an "s"
   if (kinds(lower)) unsafe = 1
   quotes = lower
   if (lower !~ /^ *#/ && gsub(/"/, "", quotes) % 2) unsafe = 1
