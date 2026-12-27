@@ -17,7 +17,7 @@
 - Add a check as a function in `internal/check`, or a package of its own when it writes files, and a subcommand in `cmd/checks/main.go`, not as an inline script in a workflow. Give it a recipe of the same name, and a step in the `Go checks` workflow.
 - Keep the exit codes: 0 when clean, 1 for findings or a file it can't read or write, and 2 for unknown arguments or when not run from the repository root. CI and the skills read them.
 - Test each check with table cases built from the failures it catches, such as a relative date or a duplicate roster ID, and run them with `just test`. A check reads the repository through an `fs.FS`, so a test passes an `fstest.MapFS` and writes nothing to disk.
-- Until `opinions/`, `templates/`, `skills/`, and `AWESOME-HUMANS.md` exist, the checks pass without them. A directory that exists but is empty is a finding. `build-site` stages no page for a missing or empty one. Phase 6 of [PLAN.md](../PLAN.md) makes a missing one fail.
+- Until `opinions/`, `templates/`, and `skills/` exist, the checks pass without them. A directory that exists but is empty is a finding. `build-site` stages no page for a missing or empty one. Phase 6 of [PLAN.md](../PLAN.md) makes a missing one fail.
 - When you add or rename a subcommand, update the table in [README.md: Repository scripts](../README.md#repository-scripts) and the layout tree.
 - `go.mod` pins the Go toolchain, the YAML parser, and staticcheck. Renovate bumps them.
 
