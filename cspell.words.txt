@@ -13,7 +13,6 @@ frontmatter
 Germain
 gofmt
 Greptile
-homelab
 ITNEXT
 Kapelonis
 katex

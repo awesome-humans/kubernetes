@@ -105,7 +105,8 @@ Dormant on Kubernetes: four posts on probes, the last from 2020-11-01.
 
 - **Dormancy:** The blog is active, with a post from 2026-12-21, but on other subjects.
 - **Depth:** The probe posts reason carefully about when a [liveness probe](https://blog.colinbreck.com/kubernetes-liveness-and-readiness-probes-how-to-avoid-shooting-yourself-in-the-foot/) causes the outage it should prevent.
-- **Use:** For the failure cases to look for when writing about probes. Cite `kubernetes-docs` or `learnkube`.
+- **Use:** For the failure cases to look for when writing about probes.
+  Cite `kubernetes-docs` or `learnkube`.
 - **Re-evaluate:** On a new Kubernetes post.
 
 ### `denis-germain`: Citable
@@ -139,9 +140,10 @@ Citable on GitOps practice, with a vendor limit.
   The posts first written at Codefresh are now on the Octopus blog.
 - **Depth:** ["Stop Using Branches For Deploying To Different GitOps Environments"](https://octopus.com/blog/stop-using-branches-deploying-different-gitops-environments) works through why merging between environment branches fails.
   ["How To Preview And Diff Your Argo CD Deployments"](https://octopus.com/blog/argo-cd-preview-diff) shows why a pull request should show the rendered manifests.
+  ["Kubernetes Deployment Anti-patterns"](https://octopus.com/blog/kubernetes-antipatterns-3) covers health probes, and argues for Helm over Kustomize because Helm tracks a release in the cluster.
 - **Independence:** A developer advocate at Octopus Deploy, which sells a deployment product, and a member of the Argo team.
   Some posts pitch the employer's product, such as ["GitOps With Octopus And Argo CD"](https://octopus.com/blog/argocd-and-octopus).
-- **Cite:** For how to structure repositories, environments, and promotion.
+- **Cite:** For how to structure repositories, environments, and promotion, how to preview a change, and the deployment mistakes in the anti-patterns series.
   Never cite it on adopting Octopus, Codefresh, Argo CD, or Argo Rollouts.
 
 ### `kubernetes-blog`: Citable
@@ -164,7 +166,8 @@ The official documentation, and the first source for how Kubernetes behaves.
 - **Accuracy:** Every page shows its last change, which isn't a review date.
   The [etcd page](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/) had its restore steps corrected on 2026-10-27.
 - **Independence:** The [content guide](https://kubernetes.io/docs/contribute/style/content-guide/) admits third-party software only where Kubernetes needs it, so the docs rarely compare tools.
-- **Cite:** The page for the topic, never the home page. It has no page on GitOps, or on checking manifests in CI.
+- **Cite:** The page for the topic, never the home page.
+  It has no page on GitOps, or on checking manifests in CI.
 
 ### `learnkube`: Citable
 
@@ -209,7 +212,8 @@ Dormant on Kubernetes: the latest post is from 2025-10-27.
 - **Dormancy:** The blog is active, with a post from 2026-12-26, and still covers backups, but not of a cluster.
 - **Depth:** ["Restoring from Longhorn Backups"](https://merox.dev/blog/longhorn-backup-restore/) restores six applications, and says which controllers undo a manual scale-down.
 - **Conflict of interest:** Sells [server and backup work](https://merox.dev/work-with-me/) to small companies.
-- **Use:** For the steps a restore needs. Cite `linux-notes` or `kubernetes-docs`.
+- **Use:** For the steps a restore needs.
+  Cite `linux-notes` or `kubernetes-docs`.
 - **Re-evaluate:** On a new Kubernetes post.
 
 ### `robert-wimmer`: Citable, **Corroborate.**
@@ -239,8 +243,10 @@ Citable on security, from a contributor to the CIS benchmark and the [OWASP Kube
 Blocked on longevity: about one Kubernetes post a year since 2019, with three gaps of over a year.
 
 - **Depth:** ["Testing Helm Charts"](https://grem1.in/post/helm-testing-pt2/) runs Kubeconform and policy checks on rendered charts, and weighs the false positives.
-- **Use:** For what to check in CI. Cite `kostis-kapelonis`, `learnkube`, or `brian-grant`.
-- **Re-evaluate:** After a year of steadier writing. The two posts from 2026 are on Medium, and couldn't be read when this was vetted.
+- **Use:** For what to check in CI.
+  Cite `kostis-kapelonis`, `learnkube`, or `brian-grant`.
+- **Re-evaluate:** After a year of steadier writing.
+  The two posts from 2026 are on Medium, and couldn't be read when this was vetted.
 
 ## Decision log
 
