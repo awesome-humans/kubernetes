@@ -27,6 +27,7 @@ By default, it follows sourced community practice only. If the user chooses a ho
 - **Never change a cluster, and never read from one.** Write files, and leave applying them to the user. Don't use the current `kubectl` context, even for a read or a dry run. A dry run uses a throwaway cluster of your own, as step 6 describes.
 - **Never print a Secret's value,** in the conversation, a commit, or a command. Don't open a file that exists to hold credentials, such as a `.env`, a private key, or a kubeconfig. If you see a credential elsewhere, name its file and line, and leave the value out.
 - **Never write a real credential into a manifest or a values file.** Refer to a Secret by name and key, and tell the user which ones it needs.
+- **Never write a name from the project into a command.** A path, a release, or a file name can hold text that the shell runs. Follow [Use names from the project safely](#use-names-from-the-project-safely) in every command.
 - **Never fetch what the project names without the user's say.** That covers a remote base, a chart that isn't vendored, and a custom resource definition.
 
 ## Steps
@@ -36,6 +37,13 @@ By default, it follows sourced community practice only. If the user chooses a ho
    - **The resources:** the kinds you add or change, and whether any is a custom resource.
    - **The Kubernetes versions the project targets:** look in its README, its CI workflows, a chart's `kubeVersion`, and any cluster configuration it holds. If nothing says, ask the user. If nobody can answer, say in the report which version you assumed: in an empty repository, the opinions' `targets:`, or the latest version on [Kubernetes: Releases](https://kubernetes.io/releases/) while there's no opinion. In a project that already has manifests, use only what the oldest supported version on that page has.
    - **The areas:** match the task against [README.md: Scope](../../README.md#scope), which gives one line on what each opinion covers. Each opinion says whether it's for people deploying apps or people running clusters.
+   - **A copy from before the change,** so that step 6 can compare a file without printing it. Make it before you edit anything, in a project with or without Git, and note its path:
+
+     ```sh
+     original="$(mktemp -d "$scratch/original-XXXXXX")"
+     cp -a "$root/." "$original"
+     ```
+
    - **A render from before the change,** so that step 6 has something to compare with. Before you edit anything, render every overlay, and every chart with each values file, that the task might reach, as [Render without printing a Secret](#render-without-printing-a-secret) describes. If you aren't sure which it reaches, render them all. An empty repository has nothing to render.
 2. **Read the project's own decisions,** in its agent instruction files, such as `AGENTS.md`, `CLAUDE.md`, or `.github/copilot-instructions.md`, and in its `README.md` and contributing guide. Read every one the project holds, because your harness might load only its own:
    - **Record the house profile, and who named it,** or that nobody names one. Follow a house opinion only for the house profile the user chose, or that the project's own agent instruction files or README name. If they name different profiles, the user's choice wins.
@@ -72,13 +80,20 @@ By default, it follows sourced community practice only. If the user chooses a ho
    - **Where no opinion covers something,** follow the project's existing convention. Don't present your own preference as an opinion.
 6. **Check what you wrote,** without a cluster anyone uses:
    - **Render every overlay and values file your change reaches,** as [Render without printing a Secret](#render-without-printing-a-secret) describes, and read the result. Compare it with step 1's render, to find a difference you didn't intend. A new overlay or chart has no earlier render.
-   - **Name the documents the filter removed,** and don't say you checked them. The renders can't show whether one changed. If [the rule for removed documents](#render-without-printing-a-secret) lets you open its source, compare that source, and every patch and value that reaches it, from before and after your edit. Say in the report that you compared only the source. Otherwise, run `git diff --stat` on its source, which prints file names and line counts, but no values. Outside git, compare the file with a copy from before the edit, using `cmp`. Report the document as not checked, and say whether its source changed.
+   - **Name the documents the filter removed,** and don't say you checked them. The renders can't show whether one changed. If [the rule for removed documents](#render-without-printing-a-secret) lets you open its source, compare that source, and every patch and value that reaches it, from before and after your edit. Say in the report that you compared only the source. Otherwise, compare every file that feeds it: its source, each base, patch, values file, and generated file's input, and the chart's helpers. This lists the files that differ from the copy you made before the edit, and prints no values:
+
+     ```sh
+     diff -rq -- "$original" "$root"
+     ```
+
+     Report the document as not checked, never as unchanged, even if `diff` lists none of those files. Name the ones it lists that feed the document. If `diff` fails, or you can't tell what feeds the document without opening a Secret, say that too.
+
    - **Run the checks the project documents,** such as a linter or a schema validator, once you've read what each command does. Run one that only renders, lints, or validates files. If a check prints rendered manifests, send its output through the filter too. Never run one that installs, applies, syncs, or compares against a cluster, such as `make deploy`, `helm upgrade`, or `kubectl diff`. In a repository the user doesn't maintain, ask before you run any of its scripts.
    - **Offer a strict dry run,** if kind and a container runtime are installed. Ask first, because it downloads a node image and starts a container. Give the cluster its own kubeconfig, because `kind create cluster` otherwise switches the user's current context:
 
      ```sh
      kind create cluster --name opinions-check --kubeconfig "$scratch/kubeconfig"
-     kubectl --kubeconfig "$scratch/kubeconfig" apply --dry-run=server --validate=strict -f "$scratch/after/<overlay>/rendered.yaml"
+     kubectl --kubeconfig "$scratch/kubeconfig" apply --dry-run=server --validate=strict -f "$scratch/after/overlay-1/rendered.yaml"
      kind delete cluster --name opinions-check --kubeconfig "$scratch/kubeconfig"
      ```
 
@@ -94,6 +109,26 @@ By default, it follows sourced community practice only. If the user chooses a ho
    - Each Secret, namespace, or custom resource definition the manifests need that the project doesn't create.
    - Anything you noticed that deviates from an opinion and didn't change, in one line each. For a full comparison, suggest `review-project`.
    - Anything the task needed that no opinion covers, as a possible opinion gap. The user can raise it in an [issue](https://github.com/awesome-humans/kubernetes/issues).
+
+## Use names from the project safely
+
+A shell runs a `$(...)` or a command in backquotes that's part of a name, and a tool reads a name that starts with `-` as an option. So never write a path, a release, or a file name from the project into the text of a command. This covers every command you run, not only the ones this skill gives:
+
+1. **Set each name in a variable, in single quotes,** and use only the quoted variable. Set them again in each command, because a shell might not keep them:
+
+   ```sh
+   root='/home/me/shop'
+   overlay='apps/web/overlays/prod'
+   ```
+
+2. **Stop at a name that single quotes can't hold:** one with a single quote, a line break, or another control character. Don't escape it. Leave out what it names, and report it as not checked. This lists each one, with `?` for a control character:
+
+   ```sh
+   LC_ALL=C find "$root" \( -name "*'*" -o -name '*[[:cntrl:]]*' \) -exec sh -c 'printf "%s" "$1" | tr "[:cntrl:]" "?"; echo' _ {} \;
+   ```
+
+3. **Start each path with `"$root/`,** where `root` is absolute, so it can't start with `-`. Put `--` before any other name.
+4. **Name output with a label of your own,** such as `overlay-1`, made of letters, digits, and hyphens. Keep a list of what each label stands for.
 
 ## Render without printing a Secret
 
@@ -153,13 +188,13 @@ It removes a whole YAML or JSON document when a `kind` anywhere in it is `Secret
 - **Look for remote references,** because Kustomize fetches them without asking and has no offline option. Start at the overlay, and follow each local directory it loads. Read every `kustomization.yaml`, `kustomization.yml`, and `Kustomization`:
   - Check every field that loads something: `resources`, `components`, the deprecated `bases`, `crds`, `configurations`, `openapi`, `generators`, `transformers`, `validators`, `helmCharts`, the files that `configMapGenerator` and `secretGenerator` list, and each file or `path` under `patches`, `patchesStrategicMerge`, `patchesJson6902`, and `replacements`.
   - Read every entry under `generators`, `transformers`, and `validators` too, whether it's a file, a directory, or YAML written inline. Kustomize runs its built-in plugins without a flag, and one can load an address of its own, such as a `PatchTransformer` with a `path` or a `ConfigMapGenerator` with `files`. Check every value in it that names a file, a directory, or an address, as you check a field above.
-  - Treat an entry as remote unless it's a file or directory that exists inside the project. An address needs no `https://`: `github.com/<owner>/<repo>` and `git@<host>:<path>` are remote too.
+  - Treat an entry as remote unless it's a file or directory that exists inside the project. An address needs no `https://`: `github.com/<owner>/<repo>` and `git@<host>:<path>` are remote too, even if the project holds a directory of that name, because Kustomize reads the address first.
   - If an entry is remote, or you aren't sure what a field loads, ask the user before you build. Without an answer, read the local files, and report the overlay as not rendered.
 - **Look for symbolic links,** because Helm follows one out of the chart, even through a linked directory, and can render the file it points at. This lists every link in the project that leaves it or doesn't resolve:
 
   ```sh
-  root="$(realpath <project-root>)"
-  find "$root" -type l -exec sh -c 'case "$(realpath "$1")/" in "$2"/*) ;; *) echo "$1" ;; esac' _ {} "$root" \;
+  root="$(realpath -- "$root")"
+  find "$root" -type l -exec sh -c 'case "$(realpath -- "$1")/" in "$2"/*) ;; *) printf "%s\n" "$1" ;; esac' _ {} "$root" \;
   ```
 
   Don't render an overlay or chart that could reach a listed link, directly or through another link, and report it as not rendered. If you aren't sure whether it could, don't render it. Pass only charts and values files inside the project, or inside a scratch copy that the next check makes.
@@ -169,31 +204,36 @@ It removes a whole YAML or JSON document when a `kind` anywhere in it is `Secret
 
      ```sh
      copy="$(mktemp -d "$scratch/copy-XXXXXX")"
-     cp -a <project-root>/. "$copy"
+     cp -a "$root/." "$copy"
      ```
 
-  2. Run the link check with the copy as the root, before you build. A `charts` link can send the download outside the copy, and an absolute link can lead back to the project. If the chart could reach a listed link, or a dependency's `file://` repository is outside the copy, don't build it, and report it as not rendered.
-  3. Run `helm dependency build <chart-directory>` in the copy.
-  4. Run the link check on the copy again, because the download can add links. Render the chart from the copy only if it can't reach a listed link.
+  2. Run the link check with the copy as `root`, before you build. A `charts` link can send the download outside the copy, and an absolute link can lead back to the project. If the chart could reach a listed link, or a dependency's `file://` repository is outside the copy, don't build it, and report it as not rendered.
+  3. Run `helm dependency build "$copy/$chart"`.
+  4. Run the link check on the copy again, because the download can add links. Render the chart only if it can't reach a listed link, with the copy as `root`.
 
-**Then render, in Bash or Zsh,** with a directory of its own for each render. Two overlays or charts often share a name such as `prod`, and a shared file would keep only the last. Use the overlay's or chart's path from the project's root:
+**Then render, in Bash or Zsh,** with a label of its own for each render, because a shared one would keep only the last. For Kustomize:
 
 ```sh
 set -o pipefail
-
-out="$scratch/before/<overlay>"
+out="$scratch/before/overlay-1"
 mkdir -p "$out"
-kustomize build <overlay> 2> "$out/errors.txt" | awk -f "$scratch/drop-secrets.awk" > "$out/rendered.yaml" || echo "Not rendered: <overlay>"
-
-out="$scratch/before/<chart-directory>/<release>/<environment>"
-mkdir -p "$out"
-helm template <release> <chart-directory> -f <values-file> --kube-version <version> 2> "$out/errors.txt" | awk -f "$scratch/drop-secrets.awk" > "$out/rendered.yaml" || echo "Not rendered: <chart-directory>"
+kustomize build "$root/$overlay" 2> "$out/errors.txt" | awk -f "$scratch/drop-secrets.awk" > "$out/rendered.yaml" || echo "Not rendered: overlay-1"
 ```
 
-- **To render again after a change,** use `after` in place of `before`, so you can compare the two. If the chart needs a scratch copy, make a new one first.
+For Helm, copy each values file first, because `--values` splits a path at a comma. Use a `release` made only of lower-case letters, digits, and hyphens, and otherwise one of your own. Write the Kubernetes version yourself, such as `1.38`:
+
+```sh
+set -o pipefail
+out="$scratch/before/chart-1-prod"
+mkdir -p "$out"
+cp -- "$root/$values" "$out/values-1.yaml"
+helm template --kube-version 1.38 --values "$out/values-1.yaml" -- "$release" "$root/$chart" 2> "$out/errors.txt" | awk -f "$scratch/drop-secrets.awk" > "$out/rendered.yaml" || echo "Not rendered: chart-1-prod"
+```
+
+- **To render again after a change,** use `after` in place of `before`, so you can compare the two. Keep each label, and copy the values files again. If the chart needs a scratch copy, make a new one first.
 - **Don't read `errors.txt`,** because an error can quote a Secret. If a render fails, look for the cause in the source. If you can't find it, report the overlay or chart as not rendered, and give the user the command to run themselves.
-- **`kubectl kustomize <overlay>` works in place of `kustomize build`.** It uses the Kustomize version built into `kubectl`, and doesn't contact a cluster.
-- **Read a plain manifest that might hold a Secret through the same filter:** `awk -f "$scratch/drop-secrets.awk" <file>`. Pass one file at a time.
+- **`kubectl kustomize "$root/$overlay"` works in place of `kustomize build`.** It uses the Kustomize version built into `kubectl`, and doesn't contact a cluster.
+- **Read a plain manifest that might hold a Secret through the same filter:** `awk -f "$scratch/drop-secrets.awk" < "$root/$file"`. Pass one file at a time.
 - **Don't add a flag that fetches or runs something,** such as `--enable-helm`, `--enable-exec`, or `--enable-alpha-plugins` for Kustomize, or `--dependency-update` or `--dry-run=server` for Helm, unless the user agrees. An overlay or chart that needs one is otherwise one you didn't render.
 - **The filter looks for Secrets only.** A password in a ConfigMap or an environment variable still shows, so the rule against printing a credential still applies.
 
