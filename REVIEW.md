@@ -1,0 +1,44 @@
+# Review instructions
+
+These instructions guide automated pull request reviews in this repository. Greptile, the agent reviewer, reads them, and so can any other agent asked to review a pull request here. They add review-specific guidance, such as what each severity means, to [AGENTS.md](AGENTS.md) and the `agents/` files it indexes, which stay the source of every other rule.
+
+This repository is mostly prose. A finding matters when it would put a wrong or unsourced recommendation in front of a reader, or break a check or a skill that keeps the content current.
+
+## What Important means here
+
+Reserve Important for these. Everything else is Nit at most.
+
+- **An unsourced claim.** A new or changed choice or judgement in `opinions/` or `templates/` that no ID in the file's `sources` supports, or that relies on a link used as a reference to support it. Don't report a reference fact that its reference states, such as a field's default or the version that added it. The [admission criteria](https://github.com/awesome-humans/website/blob/main/pages/conventions/admission-criteria.md#reserved-ids-markings-and-references) define all three terms. Quote the claim and name the source IDs the file lists.
+- **A misquoted source.** The text says a roster source recommends something that the cited page doesn't say, or states a reference fact that its reference doesn't state. Quote the sentence from the source, with its link, or don't report it.
+- **Guidance from an unvetted source,** folded in instead of proposed through `vet-source`.
+- **A rule changed inside a research pull request.** A pull request that adds or changes a topic in `research/` and also changes a rule in `AGENTS.md`, `agents/`, `AWESOME-HUMANS.md`, or a `SKILL.md` that research applies. The rule needs its own pull request, so every open topic can be checked against it.
+- **A house opinion out of place.** A `**House:**` rule outside a `/// house | <profile>` block or a `house:<profile>` region, sourced text edited or deleted to make room for a house opinion, or a block whose profile isn't in `sources`.
+- **A downgrade.** An example, template pin, or `targets:` value that moves to an older Kubernetes minor version or API version without saying why, or an alpha or beta feature presented as the opinion instead of a "Coming next" note.
+- **An example the API server would reject.** A manifest in an opinion or template that wouldn't pass the strict dry run in `agents/writing-opinions.md` on the declared `targets`. Cite the line and the error you expect.
+- **A step that touches a real cluster.** A skill, check, or workflow that changes a cluster, reads a Secret, or uses the current `kubectl` context.
+- **A broken skill.** A `SKILL.md` step that names a recipe, script, template, branch prefix, or file that doesn't exist, or that contradicts `AGENTS.md` or `agents/`.
+- **A wrong check.** A check that passes on input it should reject, a change to the exit codes (0 clean, 1 findings, 2 wrong directory), or a new check without a test for the failure it catches.
+- **An unsafe workflow.** A `pull_request_target` job that checks out or runs the pull request's code, a secret passed to a step that doesn't need it, or an action pinned to a tag instead of a commit SHA.
+- **Weaker review rules.** A change to `REVIEW.md`, `AGENTS.md`, or `agents/` that drops an Important item, raises the nit cap, or skips a path or a class of finding, without saying why. The agent reviewer reads all of them from the pull request's own branch, so such a change softens its own review.
+
+## Cap the nits
+
+Report at most five Nits per review, the ones a reader would notice first. Writing-style findings, from `AGENTS.md: Writing style` and the shared page it links, are Nit at most.
+
+## Don't report
+
+- Anything CI already enforces: Prettier, markdownlint, cspell, zizmor, and links.
+- Generated files: `package-lock.json`.
+- Wording, spelling, or titles inside a third-party quotation or link.
+- An issue the pull request didn't introduce or make worse. Report one as pre-existing only when the changed lines depend on it.
+
+## Always check
+
+- An opinion and every template that encodes it change in the same pull request.
+- `last-reviewed` changes only where the content was checked against its sources in the same pull request.
+- A transition note says what ends it and closes with `**Review by YYYY-MM-DD.**`, and the date is in the future.
+- An opinion gives one recommendation. A second option gets at most one line on the cost that rules it out. The exception is a comparison of tools that no citable source chooses between, as `AGENTS.md` describes.
+
+## Evidence
+
+Cite `file:line` for every finding about this repository's behaviour. Don't infer behaviour from a name. A finding about what a source says quotes the source.

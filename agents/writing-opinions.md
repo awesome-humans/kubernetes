@@ -1,0 +1,13 @@
+# Writing style for opinions
+
+- **Put the opinion first.** State the recommendation in the first sentence. The rationale follows, and the sources come last.
+- **Make it precise enough to apply mechanically.** An agent should be able to turn an opinion into an edit or a `review-project` finding without interpreting it. A rule that names no field, value, policy, or threshold isn't finished.
+- **Show code when it's clearer than prose.** Keep examples minimal and idiomatic for the declared `targets`. When an opinion replaces an old idiom, show a before-and-after pair. The same applies to `templates/`.
+- **Make every manifest pass a strict server-side dry run on the declared targets.** Run `kubectl --context <throwaway> apply --dry-run=server --validate=strict -f <file>`, and name a throwaway cluster of your own, never one that anybody uses. An example that needs a custom resource names the project that defines it and its version. A fragment that isn't a whole manifest is marked as one in the text.
+- **Link a field, a resource, or a policy to its documentation the first time a section names it,** on the name itself, as [awesome-humans/website: Writing style: Content](https://github.com/awesome-humans/website/blob/main/pages/conventions/writing-style.md#content) says. A field links its resource's page in the [Kubernetes API reference](https://kubernetes.io/docs/reference/kubernetes-api/).
+- **Say who the opinion is for.** Its first paragraph names people deploying apps, people running clusters, or both.
+- **Compare tools only when no citable source chooses one.** Compare two, or three at most. Each pro and con is a fact, linked to the tool's own documentation. Say when each tool fits, so a reader can still choose.
+- **Use a table when the same attributes repeat across items.** Options, versions, or tools compared on the same few points read faster as rows than as parallel paragraphs. Keep the reasoning in sentences: a cell holds a fact, not the argument for it.
+- **Group sections by topic, and add a new one to its group.** Don't sort them alphabetically or append them to the end of the page. For the rule, see [awesome-humans/website: Writing style: Order](https://github.com/awesome-humans/website/blob/main/pages/conventions/writing-style.md#order).
+- **Keep one topic per file under `opinions/`.** Keep each file under about 300 lines, and split it when it grows past that.
+- **Give transition guidance an expiry date,** such as for a migration off a deprecated API, with the `Review by` marking that [awesome-humans/website: Writing style: Content](https://github.com/awesome-humans/website/blob/main/pages/conventions/writing-style.md#content) defines. `audit-freshness` reports a marking whose date has passed.

@@ -1,0 +1,24 @@
+# Maintaining: index, commits, pull requests
+
+- **List every new file under `opinions/` in `README.md`, in two places:**
+  - A bullet under [Scope](../README.md#scope), in the form `- **[Title](opinions/<file>.md):** one line on what it covers`. Sort the bullets by title, ignoring case.
+  - An entry in the [Repository layout](../README.md#repository-layout) tree, sorted by file name.
+
+  The two orders can differ, because a file's title needn't start like its name. When you rename or remove a file, update both places in the same commit. A skill directory and its row in README.md's Maintenance via skills table follow the same rule.
+
+- **Mark a skill that runs only in this repository as internal.** Add `internal: "true"` under `metadata` in its `SKILL.md`, so that `npx skills add awesome-humans/kubernetes` doesn't offer it to another project. The three skills a project runs on its own code, `follow-opinions`, `research-topic`, and `review-project`, leave it out. [awesome-humans/website: `ecosystems.toml`](https://github.com/awesome-humans/website/blob/main/ecosystems.toml) lists those three, and the site publishes them.
+
+- **Follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) for commit messages and pull request titles.** A pull request squash-merges under its title, so the title becomes the commit subject in `git log`. Use the form `<type>[(scope)]: <description>`, in lowercase and the imperative. The scope is optional, as in `chore(deps)` or `docs(review-project)`.
+
+  | Type       | Use for                                                  |
+  | ---------- | -------------------------------------------------------- |
+  | `docs`     | Opinion, template, and guidance changes                  |
+  | `fix`      | Bug fixes in the checks and workflows                    |
+  | `feat`     | New features in the checks and workflows                 |
+  | `ci`       | Workflow plumbing                                        |
+  | `chore`    | Dependencies and housekeeping                            |
+  | `research` | Staging or discarding a research topic (repository-only) |
+
+  A skill that sets its own title says so in its `SKILL.md`, as `stage-research` and `resolve-research` do.
+
+- **Fill in the pull request template a skill names.** The templates are the organisation's, in [awesome-humans/.github: `PULL_REQUEST_TEMPLATE/`](https://github.com/awesome-humans/.github/tree/main/PULL_REQUEST_TEMPLATE), and each skill's "Open a pull request" step names its own. Fill in every section, and pass the result to `gh pr create --body-file`. If a section doesn't apply, write "Doesn't apply" and the reason, instead of deleting it. The description becomes the commit message, so follow [Writing style: Commit messages and pull requests](https://github.com/awesome-humans/website/blob/main/pages/conventions/writing-style.md#commit-messages-and-pull-requests). Delete the template's guidance comment, and leave out tables, checkboxes, and inline links. End with a `Closes: #<number>` or `Refs: #<number>` trailer for each related issue, written as `awesome-humans/<repository>#<number>` for an issue in another repository. A person opening a pull request in the browser gets the default template, which links the others.
