@@ -64,7 +64,7 @@ A house opinion is a preference from experience, not from a vetted source. Each 
 
 Agent skills apply the opinions in a project, check a project against them, and keep them current. `follow-opinions` applies the opinions while your agent writes manifests in your own project, `review-project` checks that project's files, and `research-topic` answers a Kubernetes question from the opinions and their sources. The others maintain this repository. None of them changes a cluster or reads a Secret from one. They follow the [Agent Skills specification](https://agentskills.io/specification), so any compliant agent can run them. Each skill is a directory under [`skills/`](skills) with a `SKILL.md` file.
 
-Until phase 6 of [PLAN.md](PLAN.md) adds the first opinion, `follow-opinions` and `review-project` have nothing to apply, and say so. To run a skill, clone this repository and ask your agent for the skill by name. Phase 5 publishes the three project skills on awesome-humans.net. **Review by 2027-03-31.**
+Until phase 6 of [PLAN.md](PLAN.md) adds the first opinion, `follow-opinions` and `review-project` have nothing to apply, and say so. To run a skill, clone this repository and ask your agent for the skill by name. That phase also publishes the three project skills on awesome-humans.net. **Review by 2027-03-31.**
 
 The skills split work by cost. Lower-cost worker agents run the web searches and source scans in parallel. The strongest available model is the editor, and only the editor writes to the opinions and templates.
 

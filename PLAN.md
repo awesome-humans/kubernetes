@@ -55,9 +55,15 @@ Add another candidate only when it fills a gap or replaces one.
 4. **Skills.** Copy and adapt them, and allow a comparison in each rule that asks for one recommendation. Record the differences with `just skills-drift --update` in `website`.
    - **The seven maintenance skills and the skills check:** done in [#7](https://github.com/awesome-humans/kubernetes/pull/7).
    - **The release watch and the harvest reminder:** done in [#6](https://github.com/awesome-humans/kubernetes/pull/6). The reminder has no schedule until phase 6.
-   - **The version refresh skill, `follow-opinions`, `research-topic`, and `review-project`:** this pull request.
-5. **Join the site as `soon`.** Add the preview and dispatch workflows. Then link `llms.txt` and the research index in the three project skills, which name them in backticks until the pages exist, and cut the notes there on where to read a file until then.
-6. **First opinion.** Research and resolve Security, with one Deployment template, and go live. Make the checks fail on a missing directory again. Restore the monthly schedule in `harvest-reminder.yml`: 06:00 UTC on the 1st, as in `rust`.
+   - **The version refresh skill, `follow-opinions`, `research-topic`, and `review-project`:** done in [#9](https://github.com/awesome-humans/kubernetes/pull/9).
+5. **Join the site as `soon`.** While the status is `soon`, only a preview of a pull request here builds the pages.
+   - **The registration:** done in [website#277](https://github.com/awesome-humans/website/pull/277).
+   - **The preview and dispatch workflows:** this pull request.
+6. **First opinion.** Research and resolve Security, with one Deployment template.
+   - **The checks:** make them fail on a missing directory again.
+   - **The harvest reminder:** restore the monthly schedule in `harvest-reminder.yml`: 06:00 UTC on the 1st, as in `rust`.
+   - **Go live:** in `website`, set the status to `live`, list the three project skills in `ecosystems.toml`, and follow the go-live steps in [its README](https://github.com/awesome-humans/website#ecosystems).
+   - **The skill links:** once the live site has the pages, link `llms.txt` in the three project skills, and the research index in `research-topic` if a topic is saved. The skills name both in backticks until then. Cut the notes there on where to read a file until the site has it.
 7. **The other five app topics,** at most two open at a time. Configuration compares Helm and Kustomize, says when each one fits if a citable source supports it, and decides whether a chart template follows.
 8. **The cluster topics.** Check their sources again, then write them, starting with upgrades.
 9. **Hold the checks to their style guides,** and delete this plan once the last topic is resolved.
