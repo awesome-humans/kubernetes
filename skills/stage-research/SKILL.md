@@ -11,7 +11,7 @@ metadata:
 
 # Stage research
 
-Research a topic as `research-topic` does, and save the result as a research topic on a research branch. This skill writes one thing: the research topic. It changes `opinions/` and `templates/` only through the skills it recommends at the end.
+Research a topic as [research-topic](../research-topic/SKILL.md) does, and save the result as a research topic on a research branch. This skill writes one thing: the research topic. It changes `opinions/` and `templates/` only through the skills it recommends at the end.
 
 `research-topic` answers in the conversation and writes nothing. Run this skill instead when the answer should stay in the repository until `resolve-research` decides what becomes an opinion.
 
