@@ -22,6 +22,7 @@ katex
 Kostis
 Kubeconform
 Learnk
+learnkube
 lifecycles
 Liveness
 llms
