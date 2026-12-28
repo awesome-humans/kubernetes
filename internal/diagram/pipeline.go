@@ -55,7 +55,7 @@ var skillRows = []skillRow{
 	{researchLane, []string{"a question", "about <topic>"}, "stage-research", "research/<topic>", "review", researchStore},
 	{researchLane, []string{"topic saved in", "research/"}, "resolve-research", "resolve/<topic>", "approve weave", opinionsStore},
 	{opinionsLane, []string{"harvest reminder,", "to scan for new posts"}, "harvest-sources", "harvest/<date>", "review", opinionsStore},
-	{opinionsLane, []string{"release-watch PR,", "or a newer version"}, "refresh-kubernetes-versions", "refresh/kubernetes-<version>", "review", opinionsStore},
+	{opinionsLane, []string{"release PR, newer pin,", "or shipped feature"}, "refresh-kubernetes-versions", "refresh/kubernetes-<version>", "review", opinionsStore},
 	{opinionsLane, []string{"HOUSE-OPINIONS.md", "inbox entry"}, "weave-house-opinion", "house/<slug>", "confirm wording", opinionsStore},
 	{reportsLane, []string{"periodic cadence"}, "audit-freshness", "", "", reportStore},
 	{reportsLane, []string{"periodic cadence,", "or before a release"}, "review-opinions", "", "", reportStore},
