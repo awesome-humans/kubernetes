@@ -16,7 +16,7 @@ sources:
 
 **Question:** What should somebody deploying an app to a Kubernetes cluster do to run it securely, on the current stable minor version and every supported one? The reader writes the app's manifests, and doesn't run the cluster.
 
-**Recommendation:** Run every container at the `restricted` Pod Security level with a read-only root filesystem, and mount no API token unless the app calls the API. Then grant exact permissions, mount Secrets as files, deny traffic by default, and pin images by digest. Everything in the recommendation is stable on 1.35 to 1.38, the versions that [Kubernetes: Releases](https://kubernetes.io/releases/) supports on 2026-12-28.
+**Recommendation:** Run every container at the `restricted` Pod Security level with a read-only root filesystem, and mount no API token unless the app calls the API. Then grant exact permissions, mount Secrets as files, deny traffic by default, and pin images by digest. Everything in this paragraph is stable on 1.35 to 1.38, the versions that [Kubernetes: Releases](https://kubernetes.io/releases/) supports on 2026-12-28. The last item in the list below, user namespaces, is stable from 1.36, and beta in 1.35.
 
 In order of importance:
 
@@ -129,7 +129,7 @@ The Pod's setting takes precedence over the account's ([Kubernetes: Configure Se
 
 **An app needs a token in two cases:**
 
-- **It calls the Kubernetes API,** as an operator or a controller does. Set `automountServiceAccountToken: true` on that Pod only.
+- **It calls the Kubernetes API,** as an operator or a controller does. Set `automountServiceAccountToken: true` on that Pod only, and [allow its egress to the API server](#networkpolicy-for-one-app).
 - **It proves its identity to another system,** such as a cloud provider or a secret store. Mount a [projected token](https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#serviceaccount-token-volume-projection) with that system's `audience`, and leave `automountServiceAccountToken` as `false`. In the test, that Pod kept its projected token and got no API token.
 
 Never create a Secret of type `kubernetes.io/service-account-token`. Those tokens "don't expire and don't rotate" ([Kubernetes: Service Accounts](https://kubernetes.io/docs/concepts/security/service-accounts/#get-a-token)).
@@ -219,12 +219,12 @@ Turning encryption on is the cluster operator's job. An app's author should ask 
 
 No vetted source chooses a tool to connect a store. These are the two projects' own descriptions:
 
-| Point                      | [Secrets Store CSI Driver](https://secrets-store-csi-driver.sigs.k8s.io/) 1.6.2 | [External Secrets Operator](https://external-secrets.io/latest/) 3.0.0                              |
-| -------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Where the value goes       | A volume in the Pod                                                             | A Kubernetes Secret                                                                                 |
-| Kubernetes Secret created  | Only with the sync feature, which is alpha                                      | Always                                                                                              |
-| Updates a changed value    | Yes, with a feature that is alpha                                               | Not checked                                                                                         |
-| Access it needs by default | Not checked                                                                     | [All Secrets in all namespaces](https://external-secrets.io/latest/guides/security-best-practices/) |
+| Point                        | [Secrets Store CSI Driver](https://secrets-store-csi-driver.sigs.k8s.io/) 1.6.2                                                                                                                   | [External Secrets Operator](https://external-secrets.io/latest/) 3.0.0                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where the value goes         | [A volume in the Pod](https://secrets-store-csi-driver.sigs.k8s.io/)                                                                                                                              | [A Kubernetes Secret](https://external-secrets.io/latest/introduction/overview/)                                                                               |
+| Kubernetes Secret needed     | No. [Copying into one](https://secrets-store-csi-driver.sigs.k8s.io/topics/sync-as-kubernetes-secret) is optional, and [alpha](https://secrets-store-csi-driver.sigs.k8s.io/#alpha-functionality) | Yes, because [the operator writes to one](https://external-secrets.io/latest/api/externalsecret/)                                                              |
+| Updates a changed value      | Off by default, and [alpha](https://secrets-store-csi-driver.sigs.k8s.io/topics/secret-auto-rotation)                                                                                             | [On by default, at an interval](https://external-secrets.io/latest/api/externalsecret/#periodic)                                                               |
+| Access to Kubernetes Secrets | None, [unless you turn copying on](https://secrets-store-csi-driver.sigs.k8s.io/topics/best-practices)                                                                                            | [All Secrets in all namespaces](https://external-secrets.io/latest/guides/security-best-practices/#role-based-access-control-rbac), unless you scope it to one |
 
 **Advisories, checked 2026-12-28** in the GitHub Advisory Database and each project's repository: neither version has an open one. The driver's latest is from 2023, fixed in 1.3.3. The operator has had 12 since 2024-09, one of them critical, and 2.15.0 fixed the latest on 2026-11-10.
 
@@ -235,6 +235,9 @@ No vetted source chooses a tool to connect a store. These are the two projects' 
 - **Default deny:** `rory-mccune` says to start from a default deny position, to consider both directions, and to write the policy alongside the app's manifests ([Rory McCune: Kubernetes security fundamentals: Networking](https://securitylabs.datadoghq.com/articles/kubernetes-security-fundamentals-part-6/), 2025-01-28). `learnkube` and `kubernetes-docs` agree.
 - **Egress matters as much as ingress:** `rory-mccune` warns that open egress lets an attacker reach a cloud provider's instance metadata service.
 - **DNS:** denying egress "also blocks DNS traffic" ([Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/#default-deny-all-egress-traffic)). Allow port 53 on both UDP and TCP to the cluster's DNS Pods. The label `k8s-app: kube-dns` [matches CoreDNS too](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#check-if-the-dns-pod-is-running), but a distribution can use another label or namespace. Untested.
+- **The API server:** an app that calls the Kubernetes API also needs an egress rule for it, or an enforcing plugin can drop the connection however exact the Role is. The template has no such rule, because its app doesn't call the API.
+  - **What to allow:** ask the cluster's operator for the API server's addresses and port, and allow them with an `ipBlock`. The app connects to the `kubernetes` Service in the `default` namespace ([Kubernetes: Accessing the Kubernetes API from a Pod](https://kubernetes.io/docs/tasks/run-application/access-api-from-pod/)).
+  - **What to test:** a rule for the Service's own address might not match. Traffic to a Service address that is rewritten to one outside the cluster "may or may not be subject to ipBlock-based policies" ([Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/#behavior-of-to-and-from-selectors)). Untested.
 - **Name the namespace:** a `podSelector` alone matches only the policy's own namespace. Combine it with `kubernetes.io/metadata.name`, which the control plane sets, in one list item. Two list items mean "either", not "both".
 
 **It depends on the network plugin.** Without one that enforces it, a NetworkPolicy "will have no effect", and the API server accepts it anyway. Flannel's default setup is one example. `denis-germain` tested a deny-all policy there that blocked nothing, and later corrected the post to say that Flannel has an optional setting for it ([Denis Germain: Flannel and NetworkPolicies](https://blog.zwindler.fr/en/2026/03/15/flannel-and-networkpolicies-how-to-add-support-with-cilium-in-cni-chaining-mode/), 2026-03-15). Test from another Pod that a blocked connection fails. The API server test can't show this.
@@ -256,7 +259,7 @@ The sources agree on avoiding `latest`, and differ on how far to go:
 - `learnkube` says to use a clear version tag, and the digest "if you need a fixed reference", in its checklist.
 - `rory-mccune` recommends signatures or digests, and calls a digest "quite a cumbersome thing to do" because it changes with every patch, in the workload security post above.
 
-Kustomize removes most of that cost. The digest goes in one [`images`](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/images/) entry that a pipeline updates, and the Deployment stays the same.
+Kustomize keeps the change to one line. The digest goes in one [`images`](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/images/) entry that a pipeline updates, and the Deployment stays the same. That this makes a digest cheap enough to require is this topic's own judgement, and is unsupported.
 
 **Pull policy:** in the test, an unset policy became `IfNotPresent` for a digest and for a version tag, and `Always` for `latest` or no tag. `IfNotPresent` is safe with a digest, because the content can't change.
 
@@ -438,7 +441,7 @@ The error names four missing settings: `allowPrivilegeEscalation`, `capabilities
 
 - Whether an image starts as a non-root user, or with a read-only root filesystem.
 - Whether a runtime applies seccomp, capabilities, or a user namespace.
-- Whether a network plugin enforces the NetworkPolicy, or whether DNS works under it.
+- Whether a network plugin enforces the NetworkPolicy, or whether DNS and the API server stay reachable under it.
 - Whether a mounted Secret updates.
 
 The weekly kind job in PLAN.md's template checks could cover all four.
@@ -460,13 +463,15 @@ They're the operator's to patch. For an app's author, they're a reason to leave 
 - **Setting `automountServiceAccountToken` in both places** is unsupported. Each place alone is sourced.
 - **Restricting DNS egress to the DNS Pods** is only partly sourced. The documentation says to allow DNS, and doesn't give a manifest.
 - **`supplementalGroupsPolicy: Strict`** has one source, the feature's author on `kubernetes-blog`.
+- **Requiring a digest because Kustomize makes it cheap** is unsupported. The Kustomize reference shows how the field works, not what a digest costs to maintain.
+- **An egress rule for the API server** follows from how NetworkPolicy works. No source read here gives a manifest, and it's untested.
 - **Leaving `imagePullPolicy` unset with a digest** follows from documented behaviour. No source recommends it in those words.
 - **User ID 10001** is a sample. `denis-germain` uses 65534, and `learnkube` uses 1000.
 
 ## Decisions for the maintainer
 
 1. **User namespaces in the template:** leave `hostUsers` out, as here, or include it and require nodes that support it.
-2. **Digest or tag:** require a digest, as here, or accept a version tag as `kubernetes-docs` and `learnkube` do.
+2. **Digest or tag:** require a digest, as here, or accept a version tag as `kubernetes-docs` and `learnkube` do. The argument that Kustomize makes a digest cheap has no source.
 3. **The namespace:** leave the Namespace and a namespace-wide deny policy to the cluster topics, or ship them as a second template.
 4. **External secret stores:** keep the comparison in this opinion, move it to a cluster topic, or drop it.
 5. **Memory limit:** keep it in this template, or wait for the Resources topic.
