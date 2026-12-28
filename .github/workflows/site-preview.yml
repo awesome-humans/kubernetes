@@ -1,0 +1,37 @@
+name: Site preview
+
+# Builds the whole awesome-humans.net site with this pull request's head commit as the
+# /kubernetes/ section and every other ecosystem at main, and deploys it as a preview at its
+# own URL. awesome-humans/website owns the build and the deploy; this repository only
+# stages its pages, as agents/site.md describes. A pull request from a fork builds but
+# doesn't deploy, because GitHub doesn't give a fork's pull request any secrets. A copy of
+# this repository outside the organisation skips both jobs.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the pull request replaces a queued preview.
+concurrency:
+  group: site-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository_owner == 'awesome-humans'
+    uses: awesome-humans/website/.github/workflows/build.yml@c53ff7d395c7ee382f5a4686953c1b2e0392a535 # main
+    with:
+      ecosystem: kubernetes
+      ref: ${{ github.event.pull_request.head.sha }}
+
+  deploy:
+    needs: build
+    if: github.repository_owner == 'awesome-humans'
+    uses: awesome-humans/website/.github/workflows/deploy.yml@c53ff7d395c7ee382f5a4686953c1b2e0392a535 # main
+    with:
+      preview-alias: pr-kubernetes-${{ github.event.pull_request.number }}
+    # Pass only the secrets deploy.yml needs, not `secrets: inherit`.
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

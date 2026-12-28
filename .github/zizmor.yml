@@ -3,7 +3,9 @@
 rules:
   ref-version-mismatch:
     ignore:
-      # This pins website's workflow to a commit on main, commented # main. main moves
+      # These pin website's workflows to a commit on main, commented # main. main moves
       # several times a day, so the pin is rarely its head, and the check would fail every
       # pull request.
       - harvest-reminder.yml
+      - site-dispatch.yml
+      - site-preview.yml

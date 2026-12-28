@@ -1,0 +1,29 @@
+name: Site dispatch
+
+# Notifies awesome-humans/website when main changes, so its Site workflow rebuilds
+# awesome-humans.net with the new /kubernetes/ pages. The dispatch sends no content:
+# website fetches every ecosystem at main itself.
+#
+# While website lists Kubernetes as soon, that rebuild has no /kubernetes/ pages. The dispatch
+# still runs website's Skills drift check on this repository's main. Review by 2027-03-31.
+#
+# website's reusable dispatch.yml sends it as the organisation's awesome-humans-app. The
+# APP_CLIENT_ID variable and APP_PRIVATE_KEY secret are set on the organisation.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  dispatch:
+    # Skipped in a copy of this repository outside the organisation, which has no site to update.
+    if: github.repository_owner == 'awesome-humans'
+    uses: awesome-humans/website/.github/workflows/dispatch.yml@c53ff7d395c7ee382f5a4686953c1b2e0392a535 # main
+    with:
+      ecosystem: kubernetes
+      app-client-id: ${{ vars.APP_CLIENT_ID }}
+    # Pass only the secret dispatch.yml needs, not `secrets: inherit`.
+    secrets:
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
