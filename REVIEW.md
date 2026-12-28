@@ -27,7 +27,7 @@ Report at most five Nits per review, the ones a reader would notice first. Writi
 
 ## Don't report
 
-- Anything CI already enforces: Prettier, markdownlint, cspell, zizmor, `gofmt`, `go vet`, staticcheck, `just validate-metadata`, `just validate-sources`, `just validate-readme-index`, `just validate-skills`, redrawn diagrams, links, and staging the site.
+- Anything CI already enforces: Prettier, markdownlint, cspell, zizmor, `gofmt`, `go vet`, staticcheck, `just validate-metadata`, `just validate-sources`, `just validate-readme-index`, `just validate-skills`, redrawn diagrams, links, and the site's strict build.
 - Generated files: `.github/state/`, `assets/diagrams/`, `go.sum`, and `package-lock.json`.
 - Wording, spelling, or titles inside a third-party quotation or link.
 - An issue the pull request didn't introduce or make worse. Report one as pre-existing only when the changed lines depend on it.

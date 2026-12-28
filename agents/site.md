@@ -11,5 +11,8 @@
   - Each copy of an opinion has a citation-free copy beside it, `<name>.citation-free.md.txt`, for an agent that applies the rules, such as `follow-opinions` or `review-project`. The llms files list those copies under the opinions, and the cited copies under Cited Kubernetes opinions, for research.
   - A link in a copy goes to another copy, or to the file's page on the site, and to GitHub only when the site has neither.
 - **The navigation needs no entry of its own.** The opinions follow [README.md: Scope](../README.md#scope), and the skills follow README.md's Maintenance via skills table.
+- **Two workflows hand the site to `awesome-humans/website`.** Both run only in the awesome-humans organisation, so a private copy of this repository skips them.
+  - **`Site preview`** calls its reusable `build.yml` and `deploy.yml` with the pull request's head commit, for a full-site preview at `pr-kubernetes-<number>`. Its build fails a pull request on any link or anchor the site can't resolve.
+  - **`Site dispatch`** tells `website` to rebuild and deploy awesome-humans.net when `main` changes, through its reusable `dispatch.yml`. The same dispatch runs `website`'s `Skills drift` check.
 
-Phase 5 of [PLAN.md](../PLAN.md) adds the workflows that preview a pull request's pages and tell `website` to rebuild when `main` changes. Until then, CI only stages the pages. **Review by 2027-03-31.**
+`website` lists Kubernetes as `soon` until phase 6 of [PLAN.md](../PLAN.md). Until then, only a preview has the `/kubernetes/` pages, `llms.txt`, and the raw copies, and a rebuild of the live site leaves them out. **Review by 2027-03-31.**
