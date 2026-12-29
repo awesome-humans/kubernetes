@@ -22,6 +22,7 @@
 - An empty `opinions/`, `templates/`, or `skills/` is a finding, because this repository always has some of each. An empty `research/` is fine, because `resolve-research` deletes each topic it finishes. `build-site` stages no page for an empty directory, and leaves the finding to the validators.
 - When you add or rename a subcommand, update the table in [README.md: Repository scripts](../README.md#repository-scripts) and the layout tree.
 - `go.mod` pins the Go toolchain, the YAML parser, and staticcheck. Renovate bumps them.
+- When a job fails because install-action doesn't support a tool's version, update install-action to a release whose manifest has that version, and never remove `fallback: none`.
 
 ## Template checks
 
