@@ -28,7 +28,7 @@ In order of importance:
 6. [Pin the image by digest](#images), and prefer one without a shell.
 7. [Use a user namespace](#user-namespaces) for a container that has to run as root.
 
-No source ranks all seven, so the order is a judgement that rests on this topic's own reading. `denis-germain` ranks three of them the same way: a non-root image with a read-only filesystem and no capabilities first, Pod Security levels next, and user namespaces last ([Denis Germain: Kubernetes UserNamespaces: the overhyped GA feature](https://blog.zwindler.fr/en/2026/04/28/kubernetes-usernamespaces-the-overhyped-ga-feature/), 2026-04-28).
+No source ranks all seven, so the order is a judgement that rests on this topic's own reading. `denis-germain` supports only the first and last places. The post puts a non-root image with a read-only filesystem and no capabilities first, then Pod Security levels, which are both in item 1. It puts user namespaces, item 7, last, and doesn't rank items 2 to 6 ([Denis Germain: Kubernetes UserNamespaces: the overhyped GA feature](https://blog.zwindler.fr/en/2026/04/28/kubernetes-usernamespaces-the-overhyped-ga-feature/), 2026-04-28).
 
 These settings limit what a compromised app can do, and don't make a container a safe place for hostile code. `rory-mccune` built a working breakout from a public kernel exploit with a language model. The post concludes that when an attacker can run code in a container, "you can't rely on that container for isolation at all" ([Rory McCune: Do containers still contain?](https://raesene.github.io/blog/2026/06/03/do-containers-still-contain/), 2026-06-03).
 
