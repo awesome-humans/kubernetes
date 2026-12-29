@@ -16,19 +16,19 @@ sources:
 
 **Question:** What should somebody deploying an app to a Kubernetes cluster do to run it securely, on the current stable minor version and every supported one? The reader writes the app's manifests, and doesn't run the cluster.
 
-**Recommendation:** Run every container at the `restricted` Pod Security level with a read-only root filesystem, and mount no API token unless the app calls the API. Then grant exact permissions, mount Secrets as files, deny traffic by default, and pin images by digest. Everything in this paragraph is stable on 1.35 to 1.38, the versions that [Kubernetes: Releases](https://kubernetes.io/releases/) supports on 2026-12-28. The last item in the list below, user namespaces, is stable from 1.36, and beta in 1.35.
+**Recommendation:** Run every container at the `restricted` Pod Security level with a read-only root filesystem, and mount no API token unless the app calls the API. Then grant exact permissions, and use workload identity instead of a stored Secret where you can. Mount other Secrets as files, deny traffic by default, and pin images by digest. Everything in this paragraph is stable on 1.35 to 1.38, the versions that [Kubernetes: Releases](https://kubernetes.io/releases/) supports on 2026-12-28. The last item in the list below, user namespaces, is stable from 1.36, and beta in 1.35.
 
 In order of importance:
 
 1. [Set the security context](#security-context) to `restricted`, plus `readOnlyRootFilesystem: true`.
 2. [Turn off the API token](#service-accounts-and-api-tokens), and give each app its own service account.
 3. [Name each resource and verb](#rbac-for-an-app-that-calls-the-api) when an app does call the API.
-4. [Mount Secrets as files](#secrets), and keep their values out of Git.
+4. [Use workload identity](#secrets) where the other system accepts it. Mount other Secrets as files, and keep their values out of Git.
 5. [Deny traffic by default](#networkpolicy-for-one-app) in both directions, and allow DNS.
-6. [Pin the image by digest](#images).
+6. [Pin the image by digest](#images), and prefer one without a shell.
 7. [Use a user namespace](#user-namespaces) for a container that has to run as root.
 
-No source ranks all seven, so the order is a judgement that rests on this topic's own reading. `denis-germain` supports the ends of it: non-root images with a read-only filesystem and no capabilities come first, Pod Security levels second, and user namespaces last ([Denis Germain: Kubernetes UserNamespaces: the overhyped GA feature](https://blog.zwindler.fr/en/2026/04/28/kubernetes-usernamespaces-the-overhyped-ga-feature/), 2026-04-28).
+No source ranks all seven, so the order is a judgement that rests on this topic's own reading. `denis-germain` ranks three of them the same way: a non-root image with a read-only filesystem and no capabilities first, Pod Security levels next, and user namespaces last ([Denis Germain: Kubernetes UserNamespaces: the overhyped GA feature](https://blog.zwindler.fr/en/2026/04/28/kubernetes-usernamespaces-the-overhyped-ga-feature/), 2026-04-28).
 
 These settings limit what a compromised app can do, and don't make a container a safe place for hostile code. `rory-mccune` built a working breakout from a public kernel exploit with a language model. The post concludes that when an attacker can run code in a container, "you can't rely on that container for isolation at all" ([Rory McCune: Do containers still contain?](https://raesene.github.io/blog/2026/06/03/do-containers-still-contain/), 2026-06-03).
 
@@ -36,15 +36,18 @@ These settings limit what a compromised app can do, and don't make a container a
 
 ## Security context
 
-**Set every field that `restricted` requires, in the manifest, even when the namespace doesn't enforce the level.** The level requires five things of a Linux container ([Kubernetes: Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted), `kubernetes-docs`):
+**Set every field that `restricted` requires, in the manifest, even when the namespace doesn't enforce the level.** The level requires these fields for a Linux container ([Kubernetes: Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted), `kubernetes-docs`):
 
-| Field                      | Value that passes                                    | Where it goes    |
-| -------------------------- | ---------------------------------------------------- | ---------------- |
-| `runAsNonRoot`             | `true`, with no `runAsUser: 0`                       | Pod or container |
-| `seccompProfile.type`      | `RuntimeDefault` or `Localhost`                      | Pod or container |
-| `allowPrivilegeEscalation` | `false`                                              | Each container   |
-| `capabilities.drop`        | Includes `ALL`, with only `NET_BIND_SERVICE` added   | Each container   |
-| `volumes`                  | No `hostPath`, and only the eight types on that page | Pod              |
+| Field                      | Allowed value                     | Set it on        |
+| -------------------------- | --------------------------------- | ---------------- |
+| `runAsNonRoot`             | `true`                            | Pod or container |
+| `runAsUser`                | Unset, or any number except `0`   | Pod or container |
+| `seccompProfile.type`      | `RuntimeDefault` or `Localhost`   | Pod or container |
+| `allowPrivilegeEscalation` | `false`                           | Each container   |
+| `capabilities.drop`        | A list that includes `ALL`        | Each container   |
+| `capabilities.add`         | Unset, or only `NET_BIND_SERVICE` | Each container   |
+
+It allows eight volume types: `configMap`, `csi`, `downwardAPI`, `emptyDir`, `ephemeral`, `persistentVolumeClaim`, `projected`, and `secret`. Any other type is refused, including `hostPath`.
 
 It also includes everything in `baseline`, such as no host namespaces and no privileged containers. The fields are in the [Pod API reference](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/).
 
@@ -56,11 +59,12 @@ Three independent sources support the level or its fields:
 
 ### What `restricted` leaves out
 
-**Add these yourself, because the level accepts a Pod without them.** The first three were tested: a namespace that enforces `restricted` admitted each one.
+**`restricted` doesn't check any of these, so set them yourself.** The first three were tested: a namespace that enforces the level admitted a Pod with each one.
 
 - **A writable root filesystem:** set `readOnlyRootFilesystem: true`. `learnkube` says the level "does not cover every hardening setting", and names this field. `kubernetes-docs` recommends it too ([Kubernetes: Application Security Checklist](https://kubernetes.io/docs/concepts/security/application-security-checklist/#security-context-container)), and so does `denis-germain`.
 - **An API token:** see [Service accounts and API tokens](#service-accounts-and-api-tokens).
 - **An image tagged `latest`:** see [Images](#images).
+- **A shell in the image:** see [Images without a shell](#images-without-a-shell).
 - **Network access and RBAC:** neither is part of a Pod's specification, so the level can't check them.
 
 ### What breaks in practice
@@ -130,7 +134,7 @@ The Pod's setting takes precedence over the account's ([Kubernetes: Configure Se
 **An app needs a token in two cases:**
 
 - **It calls the Kubernetes API,** as an operator or a controller does. Set `automountServiceAccountToken: true` on that Pod only, and [allow its egress to the API server](#networkpolicy-for-one-app).
-- **It proves its identity to another system,** such as a cloud provider or a secret store. Mount a [projected token](https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#serviceaccount-token-volume-projection) with that system's `audience`, and leave `automountServiceAccountToken` as `false`. In the test, that Pod kept its projected token and got no API token.
+- **It proves its identity to another system,** such as a cloud provider or a secret store. Mount a [projected token](https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#serviceaccount-token-volume-projection) with that system's `audience`, and leave `automountServiceAccountToken` as `false`. In the test, that Pod kept its projected token and got no API token. For when to use one, see [Workload identity](#workload-identity).
 
 Never create a Secret of type `kubernetes.io/service-account-token`. Those tokens "don't expire and don't rotate" ([Kubernetes: Service Accounts](https://kubernetes.io/docs/concepts/security/service-accounts/#get-a-token)).
 
@@ -192,6 +196,21 @@ Checked with a strict server-side dry run on 1.35.0, 1.36.2, 1.37.0, and 1.38.0,
 
 ## Secrets
 
+### Workload identity
+
+**Where the other system accepts workload identity, use it, and store no Secret.** The app proves who it is with a short-lived token for its ServiceAccount, and the other system decides what that account can do.
+
+- `learnkube` recommends it for any cloud resource: "do not give it a fixed access key", and "Workload identity is the right method". Fixed credentials leak easily and are hard to change ([LearnKube: Kubernetes production readiness checklist](https://learnkube.com/production-best-practices#your-security), 2026-05-06).
+- `kubernetes-docs` lists a ServiceAccount's tokens as an [alternative to a Secret](https://kubernetes.io/docs/concepts/configuration/secret/#alternatives-to-secrets) between apps in one cluster. It also names cloud APIs as a [use for service accounts](https://kubernetes.io/docs/concepts/security/service-accounts/#use-cases).
+
+Give each app its own ServiceAccount, and a [projected token](#service-accounts-and-api-tokens) with the other system's `audience`. Grant that identity only what the app needs, because an attacker in the Pod can use it too. Allow egress to the endpoints it uses. The setup differs for each provider, so follow the provider's own documentation, and ask the cluster's operator whether the trust is in place.
+
+The test showed that the token volume is added to the Pod. Whether a provider accepts the token is untested.
+
+**Some credentials still need a Secret or an external store,** such as a third party's API key, or a password for a database that can't use identity. The template's database is that case. An app can also use its identity to log in to an external store.
+
+### Mounting a Secret
+
 **Mount a Secret as a read-only file, in only the container that needs it.** Two independent sources prefer files to environment variables:
 
 - `rory-mccune` says a mounted file is better because "an application's environment variables are often captured for debugging", in the Secrets management post above.
@@ -216,8 +235,9 @@ Turning encryption on is the cluster operator's job. An app's author should ask 
 
 - `kubernetes-docs` says to consider "using external Secret store providers" ([Kubernetes: Secrets](https://kubernetes.io/docs/concepts/configuration/secret/)).
 - `rory-mccune` says that in many cases, "the built-in Kubernetes secret support is perfectly adequate". An external store adds finer access control and auditing, and is another system to run and patch.
+- `learnkube` goes furthest. For production credentials, its checklist says that "the usual approach is to keep the source of truth in a dedicated secret manager", for auditing, versioning, and rotation.
 
-No vetted source chooses a tool to connect a store. These are the two projects' own descriptions:
+No vetted source chooses a tool to connect a store. `learnkube` compares the same two on where the value ends up, in its checklist, and recommends neither over the other. These are the two projects' own descriptions:
 
 | Point                        | [Secrets Store CSI Driver](https://secrets-store-csi-driver.sigs.k8s.io/) 1.6.2                                                                                                                   | [External Secrets Operator](https://external-secrets.io/latest/) 3.0.0                                                                                         |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -237,7 +257,7 @@ No vetted source chooses a tool to connect a store. These are the two projects' 
 - **DNS:** denying egress "also blocks DNS traffic" ([Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/#default-deny-all-egress-traffic)). Allow port 53 on both UDP and TCP to the cluster's DNS Pods. The label `k8s-app: kube-dns` [matches CoreDNS too](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#check-if-the-dns-pod-is-running), but a distribution can use another label or namespace. Untested.
 - **The API server:** an app that calls the Kubernetes API also needs an egress rule for it, or an enforcing plugin can drop the connection however exact the Role is. The template has no such rule, because its app doesn't call the API.
   - **What to allow:** ask the cluster's operator for the API server's addresses and port, and allow them with an `ipBlock`. The app connects to the `kubernetes` Service in the `default` namespace ([Kubernetes: Accessing the Kubernetes API from a Pod](https://kubernetes.io/docs/tasks/run-application/access-api-from-pod/)).
-  - **What to test:** a rule for the Service's own address might not match. Traffic to a Service address that is rewritten to one outside the cluster "may or may not be subject to ipBlock-based policies" ([Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/#behavior-of-to-and-from-selectors)). Untested.
+  - **What to test:** either address can fail to match. A plugin might compare the Service's address or the API server's, because it's "not defined whether this happens before or after NetworkPolicy processing" ([Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/#behavior-of-to-and-from-selectors)). Connect from the app's Pod. If that fails, also allow the Service's address and port, which the Pod has in `KUBERNETES_SERVICE_HOST` and `KUBERNETES_SERVICE_PORT_HTTPS`. Untested.
 - **Name the namespace:** a `podSelector` alone matches only the policy's own namespace. Combine it with `kubernetes.io/metadata.name`, which the control plane sets, in one list item. Two list items mean "either", not "both".
 
 **It depends on the network plugin.** Without one that enforces it, a NetworkPolicy "will have no effect", and the API server accepts it anyway. Flannel's default setup is one example. `denis-germain` tested a deny-all policy there that blocked nothing, and later corrected the post to say that Flannel has an optional setting for it ([Denis Germain: Flannel and NetworkPolicies](https://blog.zwindler.fr/en/2026/03/15/flannel-and-networkpolicies-how-to-add-support-with-cilium-in-cni-chaining-mode/), 2026-03-15). Test from another Pod that a blocked connection fails. The API server test can't show this.
@@ -265,7 +285,21 @@ Kustomize keeps the change to one line. The digest goes in one [`images`](https:
 
 **Private images:** `Always` used to be the way to stop a Pod from using a private image that another Pod had pulled. Since 1.35, the kubelet [checks the credentials](https://kubernetes.io/docs/concepts/containers/images/#ensureimagepullcredentialverification) for an image already on the node. That feature is beta, so don't rely on it alone in a shared cluster. Untested.
 
-Scanning, signing, and building a small image matter too, and belong to CI.
+### Images without a shell
+
+**Prefer an image with no shell or package manager, often called distroless.** An attacker who gets in has fewer tools, and the image has less to patch. It doesn't replace the security context, because an attacker can still run code inside the app's own process.
+
+- `learnkube` says that in production, "perhaps distroless images are more appropriate". Without a shell, an attacker "won't be able to do as much damage" ([LearnKube: 3 simple tricks for smaller Docker images](https://learnkube.com/blog/smaller-docker-images), 2018-02-12, modified 2019-04-14). Its 2026 checklist rules out package managers in the runtime image, and doesn't mention shells.
+- `denis-germain` says that non-root plus distroless "does better, or just as well" than user namespaces. The post makes two exceptions: the impact after a container escape, and user IDs shared between Pods.
+- `kubernetes-docs` says that distroless images "reduce attack surface", and doesn't tell you to use them ([Kubernetes: Ephemeral Containers](https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/)).
+
+The template needs no change for such an image, because nothing in it runs a shell.
+
+**Debug it with `kubectl debug`, because `kubectl exec` has no shell to open.** The command adds a temporary container, with its own tools, to the running Pod. Pod Security admission checks that container too, so pass `--profile=restricted` where the namespace enforces the level ([Kubernetes: Debug Running Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container)). Untested.
+
+The person debugging needs permission on `pods/ephemeralcontainers`. Don't grant it to the app, because it lets the holder run any image inside a Pod that already exists.
+
+Scanning, signing, and building the image belong to CI.
 
 ## The template
 
@@ -441,19 +475,20 @@ The error names four missing settings: `allowPrivilegeEscalation`, `capabilities
 
 - Whether an image starts as a non-root user, or with a read-only root filesystem.
 - Whether a runtime applies seccomp, capabilities, or a user namespace.
-- Whether a network plugin enforces the NetworkPolicy, or whether DNS and the API server stay reachable under it.
+- Whether a network plugin enforces the NetworkPolicy, or whether DNS works under it.
 - Whether a mounted Secret updates.
+- Whether an app that calls the Kubernetes API can reach it under a NetworkPolicy.
 
-The weekly kind job in PLAN.md's template checks could cover all four.
+The weekly kind job in PLAN.md's template checks could cover the first four. The template can't cover the last one, because its app never calls the API and its policy has no rule for the API server. That needs a separate test, with a Pod that calls the API and a policy that allows it.
 
 ## Kubernetes advisories
 
 Read from the [official CVE feed](https://kubernetes.io/docs/reference/issues-security/official-cve-feed/) on 2026-12-28. The feed's repository has one open issue, [CVE-2020-8554](https://github.com/kubernetes/kubernetes/issues/97076), which lets a user who can create or edit a Service intercept other traffic.
 
-Recent ones that turn a namespaced permission into a wider one are fixed in the latest patch of each supported version:
+Recent ones that turn a namespaced permission into a wider one are fixed in the latest patch of each supported version, including 1.38.0. Neither advisory mentions 1.38, so its status comes from the 1.38.0 source, which contains both fixes:
 
-- **[CVE-2026-126533](https://github.com/kubernetes/kubernetes/issues/144790)** (high): a user who can create resources, and control Services, Pods, or Nodes, might get the garbage collector's token. Fixed in 1.35.12, 1.36.8, and 1.37.4.
-- **[CVE-2026-2270](https://github.com/kubernetes/kubernetes/issues/142097)** (medium): write access to StatefulSets and ControllerRevisions allows a Pod in another namespace. Fixed in 1.35.9, 1.36.5, and 1.37.1.
+- **[CVE-2026-126533](https://github.com/kubernetes/kubernetes/issues/144790)** (high): a user who can create resources, and control Services, Pods, or Nodes, might get the garbage collector's token. Fixed in 1.35.12, 1.36.8, 1.37.4, and 1.38.0, through [kubernetes#144791](https://github.com/kubernetes/kubernetes/pull/144791).
+- **[CVE-2026-2270](https://github.com/kubernetes/kubernetes/issues/142097)** (medium): write access to StatefulSets and ControllerRevisions allows a Pod in another namespace. Fixed in 1.35.9, 1.36.5, 1.37.1, and 1.38.0, where [`ApplyRevision`](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/controller/statefulset/stateful_set_utils.go#L602) restores only the `spec`.
 
 They're the operator's to patch. For an app's author, they're a reason to leave write access out of a Role.
 
@@ -463,6 +498,8 @@ They're the operator's to patch. For an app's author, they're a reason to leave 
 - **Setting `automountServiceAccountToken` in both places** is unsupported. Each place alone is sourced.
 - **Restricting DNS egress to the DNS Pods** is only partly sourced. The documentation says to allow DNS, and doesn't give a manifest.
 - **`supplementalGroupsPolicy: Strict`** has one source, the feature's author on `kubernetes-blog`.
+- **Workload identity** has one source that recommends it outright, `learnkube`, and only for cloud resources.
+- **An image without a shell** has one direct recommendation, `learnkube`'s from 2018, and it's worded cautiously.
 - **Requiring a digest because Kustomize makes it cheap** is unsupported. The Kustomize reference shows how the field works, not what a digest costs to maintain.
 - **An egress rule for the API server** follows from how NetworkPolicy works. No source read here gives a manifest, and it's untested.
 - **Leaving `imagePullPolicy` unset with a digest** follows from documented behaviour. No source recommends it in those words.
