@@ -1,4 +1,4 @@
-# awesome-humans/kubernetes template | targets: kubernetes-1.38 | last-reviewed: 2026-12-29 | sources: kubernetes-docs, rory-mccune
+# awesome-humans/kubernetes template | targets: kubernetes-1.38 | last-reviewed: 2026-12-28 | sources: kubernetes-docs, rory-mccune
 apiVersion: v1
 kind: ServiceAccount
 metadata:

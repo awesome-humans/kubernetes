@@ -11,7 +11,7 @@ sources: [john-howard, kubernetes-blog, kubernetes-docs, learnkube, rory-mccune]
 [opinions/security.md](../opinions/security.md) has everything else from this topic. Two parts stay here:
 
 - **[Workload identity](#workload-identity)** waits for a source that the roster lets an opinion cite for it.
-- **[External secret stores](#external-secret-stores)** waits for a cluster topic that covers how to run one.
+- **[External secret stores](#external-secret-stores)** waits for the External secret stores topic in phase 8 of [PLAN.md](../PLAN.md).
 
 ## Workload identity
 
@@ -45,7 +45,7 @@ The opinion already states the sourced facts. A service account can identify a P
 
 ## External secret stores
 
-**Question, held:** which tool should connect an external secret store to a cluster? It's the cluster operator's choice, so it moves to a cluster topic.
+**Question, held:** which tool should connect an external secret store to a cluster? It's the cluster operator's choice, so it moves to the External secret stores topic in phase 8 of [PLAN.md](../PLAN.md).
 
 No citable source chooses a tool. `learnkube` compares the same two on where the value ends up, and recommends neither over the other ([LearnKube: Kubernetes production readiness checklist](https://learnkube.com/production-best-practices#your-security), 2026-05-06). The sources also differ on whether to add a store at all:
 

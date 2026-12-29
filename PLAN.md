@@ -20,20 +20,21 @@ Written 2026-12-27. Delete this file in the pull request that resolves the last 
 
 These sources in [AWESOME-HUMANS.md](AWESOME-HUMANS.md) are expected to support each topic. `kubernetes-docs` supports every one except GitOps, and has little on CI.
 
-| Topic              | For      | Sources                                              |
-| ------------------ | -------- | ---------------------------------------------------- |
-| Security           | Apps     | `rory-mccune`, `learnkube`                           |
-| Workloads          | Apps     | `learnkube`, `kostis-kapelonis`                      |
-| Resources          | Apps     | `learnkube`, `kubernetes-blog`                       |
-| Networking         | Apps     | `john-howard`, `rory-mccune`, `learnkube`            |
-| Configuration      | Apps     | `brian-grant`, `john-howard`, `kostis-kapelonis`     |
-| CI                 | Apps     | `kostis-kapelonis`, `brian-grant`, `learnkube`       |
-| Upgrades           | Clusters | `robert-wimmer`, `denis-germain`                     |
-| Admission policy   | Clusters | `denis-germain`, `learnkube`, `rory-mccune`          |
-| Access and tenancy | Clusters | `rory-mccune`, `learnkube`                           |
-| Backup             | Clusters | `linux-notes`                                        |
-| GitOps             | Clusters | `kostis-kapelonis`, and a comparison for the tool    |
-| Network plugins    | Clusters | A comparison, with `denis-germain` and `rory-mccune` |
+| Topic                  | For      | Sources                                              |
+| ---------------------- | -------- | ---------------------------------------------------- |
+| Security               | Apps     | `rory-mccune`, `learnkube`                           |
+| Workloads              | Apps     | `learnkube`, `kostis-kapelonis`                      |
+| Resources              | Apps     | `learnkube`, `kubernetes-blog`                       |
+| Networking             | Apps     | `john-howard`, `rory-mccune`, `learnkube`            |
+| Configuration          | Apps     | `brian-grant`, `john-howard`, `kostis-kapelonis`     |
+| CI                     | Apps     | `kostis-kapelonis`, `brian-grant`, `learnkube`       |
+| Upgrades               | Clusters | `robert-wimmer`, `denis-germain`                     |
+| Admission policy       | Clusters | `denis-germain`, `learnkube`, `rory-mccune`          |
+| Access and tenancy     | Clusters | `rory-mccune`, `learnkube`                           |
+| Backup                 | Clusters | `linux-notes`                                        |
+| GitOps                 | Clusters | `kostis-kapelonis`, and a comparison for the tool    |
+| Network plugins        | Clusters | A comparison, with `denis-germain` and `rory-mccune` |
+| External secret stores | Clusters | A comparison, with `rory-mccune`                     |
 
 Two topics have weak support:
 
@@ -67,6 +68,7 @@ Add another candidate only when it fills a gap or replaces one.
    - **The skill links:** once the live site has the pages, link `llms.txt` in the three project skills, and the research index in `research-topic` if a topic is saved. The skills name both in backticks until then. Cut the notes there on where to read a file until the site has it.
 7. **The other five app topics,** at most two open at a time. Configuration compares Helm and Kustomize, says when each one fits if a citable source supports it, and decides whether a chart template follows.
 8. **The cluster topics.** Check their sources again, then write them, starting with upgrades.
+   - **External secret stores:** compare the tools that connect one to a cluster, from the comparison that [research/security.md](research/security.md#external-secret-stores) holds.
 9. **Hold the checks to their style guides,** and delete this plan once the last topic is resolved.
 
 ## Template checks

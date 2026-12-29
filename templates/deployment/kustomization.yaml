@@ -1,4 +1,4 @@
-# awesome-humans/kubernetes template | targets: kubernetes-1.38 | last-reviewed: 2026-12-29 | sources: kubernetes-docs
+# awesome-humans/kubernetes template | targets: kubernetes-1.38 | last-reviewed: 2026-12-28 | sources: kubernetes-docs
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:

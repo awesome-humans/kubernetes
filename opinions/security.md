@@ -1,6 +1,6 @@
 ---
 targets: [kubernetes-1.38]
-last-reviewed: 2026-12-29
+last-reviewed: 2026-12-28
 sources:
   [denis-germain, john-howard, kubernetes-blog, kubernetes-docs, rory-mccune]
 ---
@@ -35,7 +35,7 @@ These settings limit what a compromised app can do. They don't make a container 
 Four things go wrong in practice:
 
 - **The image runs as root, or names its user.** With `runAsNonRoot: true`, the kubelet refuses to start a container that would run as UID 0 ([Kubernetes: Pod](https://kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/)). It also refuses an image whose user is a name, because it can't verify the number ([kubernetes/kubernetes: `security_context_others.go` at v1.38.0](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/kubelet/kuberuntime/security_context_others.go#L50)). A numeric `runAsUser` fixes the second case. Untested.
-- **The app writes outside a volume.** Mount an [`emptyDir`](https://kubernetes.io/docs/reference/storage/volume-types/#emptydir) at each path it writes to, such as `/tmp`, and cap it with `sizeLimit`. Untested.
+- **The app writes outside a volume.** Mount an [`emptyDir`](https://kubernetes.io/docs/reference/storage/volume-types/#emptydir) volume at each path it writes to, such as `/tmp`. Its [`sizeLimit`](https://kubernetes.io/docs/reference/storage/volume-types/#emptydir) field limits the volume's capacity. Untested.
 - **The app listens on a port below 1024.** Whether a non-root process can bind one depends on the container runtime ([Rory McCune: Containers and Low Ports](https://raesene.github.io/blog/2021/07/03/containers-and-low-ports/)). Listen on 8080, and map port 80 to it in the Service.
 - **The API server accepts a Deployment that breaks the level.** Enforcement applies only to "the resulting pod objects" ([Kubernetes: Pod Security Admission](https://kubernetes.io/docs/concepts/security/pod-security-admission/#workload-resources-and-pod-templates)). Read the warnings from `kubectl apply`, and check that the new Pods start.
 
@@ -160,7 +160,7 @@ A tool that asks for `nodes/proxy` might need only `nodes/pods`, which `denis-ge
 
 **Deploy by digest. A fixed version tag, such as `v1.42.0`, is the minimum, and `latest` or no tag is never acceptable.** A registry can move a tag to another image, and a digest always names the same one. `kubernetes-docs` says to "Prefer using the complete sha256 digest" ([Kubernetes: Security Checklist](https://kubernetes.io/docs/concepts/security/security-checklist/#images)), and accepts "a meaningful tag such as `v1.42.0` and/or a digest" ([Kubernetes: Images](https://kubernetes.io/docs/concepts/containers/images/#image-pull-policy)). `rory-mccune` recommends a digest where signatures aren't available, and warns that it changes with every patch ([Rory McCune: PCI Compliance for Kubernetes in detail, Part 3](https://raesene.github.io/blog/2022/10/15/PCI-Kubernetes-Section3-workload-security/)).
 
-Set the digest in the [`images`](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/images/) field of `kustomization.yaml`, so an update changes one line and leaves the Deployment as it is. When a container doesn't set `imagePullPolicy`, the API server sets it to `IfNotPresent` for a digest or a fixed tag, and to `Always` for `latest` or no tag ([Kubernetes: Images](https://kubernetes.io/docs/concepts/containers/images/#imagepullpolicy-defaulting)).
+Set the digest in the [`images`](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/images/) field of `kustomization.yaml`, so an update changes one line and leaves the Deployment as it is. When a container doesn't set `imagePullPolicy`, the API server sets it to `IfNotPresent` for a digest or a fixed tag, and to `Always` for `latest` or no tag. It sets the field only when the object is created, so a Deployment moved from `latest` to a digest keeps `Always` until you change it ([Kubernetes: Images](https://kubernetes.io/docs/concepts/containers/images/#imagepullpolicy-defaulting)).
 
 **Use an image with no shell, package manager, or debugging tool, often called distroless.** An image used in production "should not contain shells or debugging utilities" ([Kubernetes: Security Checklist](https://kubernetes.io/docs/concepts/security/security-checklist/#images)). `denis-germain` finds that a non-root distroless image does as well as a user namespace, or better, on everything but a container escape and user IDs shared between Pods ([Denis Germain: Kubernetes UserNamespaces: the overhyped GA feature](https://blog.zwindler.fr/en/2026/04/28/kubernetes-usernamespaces-the-overhyped-ga-feature/)). Keep the security context as well, because an attacker can still run code inside the app's own process.
 
@@ -170,7 +170,13 @@ Set the digest in the [`images`](https://kubectl.docs.kubernetes.io/references/k
 kubectl debug -it <pod> --image=<image-with-tools> --target=web --profile=restricted
 ```
 
-Pod Security admission checks that container too, so `--profile=restricted` matches the level ([Kubernetes: Debug Running Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container-permissions)). The person debugging needs `patch` on `pods/ephemeralcontainers` and `create` on `pods/attach`. Don't grant either to the app. Untested.
+Pod Security admission checks that container too, so `--profile=restricted` matches the level ([Kubernetes: Debug Running Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container-permissions)). The person debugging needs three permissions:
+
+- `get`, `list`, and `watch` on `pods`, because the command reads the Pod, and then watches it until the new container starts ([kubernetes/kubernetes: `debug.go` at v1.38.0](https://github.com/kubernetes/kubernetes/blob/v1.38.0/staging/src/k8s.io/kubectl/pkg/cmd/debug/debug.go#L898))
+- `patch` on `pods/ephemeralcontainers`
+- `create` on `pods/attach`
+
+Don't grant the last two to the app. Untested.
 
 ### Memory limit
 

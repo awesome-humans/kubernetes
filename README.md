@@ -11,7 +11,7 @@ An agentic take on [awesome-kubernetes](https://github.com/ramitsurana/awesome-k
 The repository is for two groups of people, and each opinion says which it's for. These are the topics planned for each:
 
 - **People deploying apps:** security, workloads, resources, networking, configuration, and CI
-- **People running clusters:** upgrades, admission policy, access and tenancy, backup, GitOps, and network plugins
+- **People running clusters:** upgrades, admission policy, access and tenancy, backup, GitOps, network plugins, and external secret stores
 
 The opinions cover what holds on any conformant cluster. A setting that only one provider has is left to that provider's documentation.
 
