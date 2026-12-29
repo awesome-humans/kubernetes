@@ -8,6 +8,7 @@ backticks
 binstall
 Breck
 Codefresh
+distroless
 envtest
 Evgheni
 frontmatter
@@ -22,6 +23,7 @@ katex
 Kostis
 Kubeconform
 Learnk
+learnkube
 lifecycles
 Liveness
 llms
