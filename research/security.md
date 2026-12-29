@@ -250,9 +250,10 @@ No vetted source chooses a tool to connect a store. `learnkube` compares the sam
 
 ## NetworkPolicy for one app
 
-**Write one policy that selects the app's Pods and lists both `Ingress` and `Egress` in `policyTypes`.** That denies everything for those Pods except what the rules allow. Then allow the callers, the app's own dependencies, and DNS.
+**Write one policy that selects the app's Pods and lists both `Ingress` and `Egress` in `policyTypes`.** If no other policy selects those Pods, that denies everything except what the rules allow. Then allow the callers, the app's own dependencies, and DNS.
 
 - **Default deny:** `rory-mccune` says to start from a default deny position, to consider both directions, and to write the policy alongside the app's manifests ([Rory McCune: Kubernetes security fundamentals: Networking](https://securitylabs.datadoghq.com/articles/kubernetes-security-fundamentals-part-6/), 2025-01-28). `learnkube` and `kubernetes-docs` agree.
+- **Other policies can allow more:** policies "do not conflict; they are additive", so a Pod gets what any policy that selects it allows ([Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/#the-two-sorts-of-pod-isolation)). This policy can't narrow another one, such as an existing allow-all policy. Check every policy that selects the app's Pods, and ask the operator about cluster-wide ones, before you rely on the default deny.
 - **Egress matters as much as ingress:** `rory-mccune` warns that open egress lets an attacker reach a cloud provider's instance metadata service.
 - **DNS:** denying egress "also blocks DNS traffic" ([Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/#default-deny-all-egress-traffic)). Allow port 53 on both UDP and TCP to the cluster's DNS Pods. The label `k8s-app: kube-dns` [matches CoreDNS too](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#check-if-the-dns-pod-is-running), but a distribution can use another label or namespace. Untested.
 - **The API server:** an app that calls the Kubernetes API also needs an egress rule for it, or an enforcing plugin can drop the connection however exact the Role is. The template has no such rule, because its app doesn't call the API.
