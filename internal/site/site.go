@@ -4,8 +4,9 @@
 //
 // Every page is rendered in memory first, and only a run with no findings writes anything.
 //
-// A part of the repository that doesn't exist yet, or holds nothing, gets no page and no
-// navigation, so the site can be staged at every phase of PLAN.md.
+// A missing directory stops the run. An empty one gets no page and no navigation, because
+// research/ empties whenever its last topic is resolved. The validators report an empty
+// opinions/, templates/, or skills/.
 package site
 
 import (
@@ -136,6 +137,10 @@ func (s *site) load() error {
 	}
 	slices.SortFunc(s.templates, byLowerCase)
 	if s.diagrams, err = repo.FilesIn(s.fsys, repo.DiagramsDir, ".svg"); err != nil {
+		return err
+	}
+	// The skills come from README.md's table, so this only checks that skills/ is there.
+	if _, err := repo.Skills(s.fsys); err != nil {
 		return err
 	}
 	research, err := repo.Research(s.fsys)

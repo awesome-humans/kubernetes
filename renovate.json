@@ -27,6 +27,43 @@
       "enabled": false
     },
     {
+      "description": "Kubernetes' Go packages, controller-runtime, and Kustomize only build together at matching versions, so bump them in one pull request. kind brings its own node image. minimumReleaseAge holds each to a release at least two weeks old.",
+      "matchManagers": ["gomod"],
+      "matchFileNames": [
+        "cmd/template-checks/go.mod",
+        "cmd/kube-linter/go.mod"
+      ],
+      "matchDepTypes": ["require", "indirect", "tool"],
+      "groupName": "template checks",
+      "minimumReleaseAge": "14 days",
+      "internalChecksFilter": "strict"
+    },
+    {
+      "description": "Kustomize 5.8.3, with api, kyaml, and cmd/config 0.21.3, needs a newer kube-openapi, which Kubernetes 0.37 doesn't build against. Delete this rule and the next one when the k8s.io packages in cmd/template-checks/go.mod move to 0.38. Review by 2027-03-31.",
+      "matchManagers": ["gomod"],
+      "matchFileNames": ["cmd/template-checks/go.mod"],
+      "matchPackageNames": ["sigs.k8s.io/kustomize/kustomize/v5"],
+      "allowedVersions": "<5.8.3"
+    },
+    {
+      "description": "The Kustomize packages that 5.8.2 is built from. The rule above has the reason, and when to delete both.",
+      "matchManagers": ["gomod"],
+      "matchFileNames": ["cmd/template-checks/go.mod"],
+      "matchPackageNames": [
+        "sigs.k8s.io/kustomize/api",
+        "sigs.k8s.io/kustomize/kyaml",
+        "sigs.k8s.io/kustomize/cmd/config"
+      ],
+      "allowedVersions": "<0.21.3"
+    },
+    {
+      "description": "golang.org/x/crypto 0.59 removed openpgp, which the Helm 3.20 that kube-linter needs still imports. Delete this rule with the replace line in cmd/kube-linter/go.mod, which says when. Review by 2027-03-31.",
+      "matchManagers": ["gomod"],
+      "matchFileNames": ["cmd/kube-linter/go.mod"],
+      "matchPackageNames": ["golang.org/x/crypto"],
+      "allowedVersions": "<0.59.0"
+    },
+    {
       "description": "The workflows pin each tool that taiki-e/install-action installs to a release at least two weeks old when picked. minimumReleaseAge holds Renovate to that, and strict keeps a younger release from being offered at all. The rule matches the tool names alone, so it applies whichever manager detects them: today the github-actions manager reads the action's tool input as uses-with dependencies.",
       "matchDepNames": ["just", "lychee"],
       "minimumReleaseAge": "14 days",

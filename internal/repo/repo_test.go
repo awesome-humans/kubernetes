@@ -30,6 +30,7 @@ func TestListsSkipWhatIsNotAResource(t *testing.T) {
 		"opinions/ci.md":                  {},
 		"opinions/notes.txt":              {},
 		"opinions/drafts/x.md":            {},
+		"research/.gitkeep":               {},
 		"skills/README.md":                {},
 		"skills/vet-source/SKILL.md":      {},
 		"templates/deployment.yaml":       {},

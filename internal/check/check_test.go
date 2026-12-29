@@ -1,6 +1,7 @@
 package check
 
 import (
+	"errors"
 	"io/fs"
 	"maps"
 	"slices"
@@ -62,16 +63,35 @@ func expect(t *testing.T, run func(fs.FS) (Report, error), content files, want .
 	}
 }
 
-// Until each directory lands, a repository without it is clean (PLAN.md: Phases).
-func TestEmptyRepositoryIsClean(t *testing.T) {
-	content := files{"README.md": "# Awesome Humans of Kubernetes\n"}
-	expect(t, Metadata, content)
-	expect(t, Sources, content)
-	expect(t, ReadmeIndex, content)
+// complete has every directory that the checks read, and nothing in them.
+var complete = files{"README.md": validReadme, "AWESOME-HUMANS.md": validRoster, "opinions/": "", "research/": "", "skills/": "", "templates/": ""}
+
+func TestMissingDirectoryIsAnError(t *testing.T) {
+	checks := []struct {
+		name string
+		run  func(fs.FS) (Report, error)
+		dirs []string
+	}{
+		{"Metadata", Metadata, []string{"opinions", "research", "templates"}},
+		{"Sources", Sources, []string{"opinions", "templates"}},
+		{"ReadmeIndex", ReadmeIndex, []string{"opinions", "skills"}},
+	}
+	for _, check := range checks {
+		if _, err := check.run(complete.fs()); err != nil {
+			t.Errorf("%s with every directory: %v", check.name, err)
+		}
+		for _, dir := range check.dirs {
+			fsys := complete.fs()
+			delete(fsys, dir)
+			if _, err := check.run(fsys); !errors.Is(err, fs.ErrNotExist) || !strings.Contains(err.Error(), "can't list "+dir+"/") {
+				t.Errorf("%s without %s/: error = %v, want it to name the directory", check.name, dir, err)
+			}
+		}
+	}
 }
 
 func TestMetadata(t *testing.T) {
-	valid := files{"opinions/security.md": validOpinion, "templates/deployment.yaml": validTemplate, "templates/values.json": "{}"}
+	valid := files{"opinions/security.md": validOpinion, "research/": "", "templates/deployment.yaml": validTemplate, "templates/values.json": "{}"}
 	replace := func(old, new string) files {
 		return valid.with(files{"opinions/security.md": strings.Replace(validOpinion, old, new, 1)})
 	}
@@ -81,7 +101,7 @@ func TestMetadata(t *testing.T) {
 		want    []string
 	}{
 		{"valid", valid, nil},
-		{"empty directories", files{"opinions/": "", "templates/": ""}, []string{
+		{"empty directories", files{"opinions/": "", "research/": "", "templates/": ""}, []string{
 			"no markdown files found under opinions/",
 			"no files found under templates/",
 		}},
@@ -102,7 +122,7 @@ func TestMetadata(t *testing.T) {
 			"templates/cron.yaml: 'sources' has an empty item",
 			"templates/job.yaml: 'targets' has an empty item",
 		}},
-		{"only a JSON template", files{"templates/values.json": "{}"}, nil},
+		{"only a JSON template", files{"opinions/security.md": validOpinion, "research/": "", "templates/values.json": "{}"}, nil},
 		{"relative date", replace("2026-12-27", "yesterday"), []string{"opinions/security.md: 'last-reviewed' is 'yesterday', not an ISO 8601 date (YYYY-MM-DD)"}},
 		{"impossible date", replace("2026-12-27", "2026-02-30"), []string{"opinions/security.md: 'last-reviewed' is '2026-02-30', not an ISO 8601 date (YYYY-MM-DD)"}},
 		{"list of dates", replace("2026-12-27", "[2026-12-27]"), []string{"opinions/security.md: 'last-reviewed' isn't a single ISO 8601 date (YYYY-MM-DD)"}},
@@ -127,7 +147,7 @@ func TestSources(t *testing.T) {
 		want    []string
 	}{
 		{"valid", valid.with(files{"opinions/house.md": opinion("ada, house:simon-mckenna, kubernetes-docs", block)}), nil},
-		{"roster findings", files{"AWESOME-HUMANS.md": strings.Replace(validRoster, "3 people", "2 people", 1)}, []string{
+		{"roster findings", files{"opinions/": "", "templates/": "", "AWESOME-HUMANS.md": strings.Replace(validRoster, "3 people", "2 people", 1)}, []string{
 			"AWESOME-HUMANS.md: '## Citable' says it lists 4 sources: 2 people and 1 publications, but the table has 4 sources: 3 people and 1 publications",
 		}},
 		{"not a list", valid.with(files{"opinions/a.md": strings.Replace(validOpinion, "[bea, kubernetes-docs]", "bea", 1)}), []string{"opinions/a.md: 'sources' must be a list"}},
@@ -161,8 +181,8 @@ func TestSources(t *testing.T) {
 	}
 }
 
-func TestSourcesNeedsTheRosterOnceAFileCites(t *testing.T) {
-	_, err := Sources(files{"opinions/security.md": validOpinion}.fs())
+func TestSourcesNeedsTheRoster(t *testing.T) {
+	_, err := Sources(files{"opinions/security.md": validOpinion, "templates/": ""}.fs())
 	if err == nil || !strings.HasPrefix(err.Error(), "can't read AWESOME-HUMANS.md") {
 		t.Errorf("error = %v, want it to say the roster can't be read", err)
 	}

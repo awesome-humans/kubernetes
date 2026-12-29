@@ -28,7 +28,7 @@ var (
 )
 
 // ReadmeIndex checks that README.md lists every opinion and skill, in order, and lists nothing
-// that doesn't exist. Each list is needed only once the directory it covers exists.
+// that doesn't exist.
 func ReadmeIndex(fsys fs.FS) (Report, error) {
 	report := Report{Failure: "README index validation failed:"}
 	readme, err := repo.Read(fsys, repo.Readme)
@@ -43,21 +43,21 @@ func ReadmeIndex(fsys fs.FS) (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
-	report.addIfEmpty(fsys, repo.OpinionsDir, "markdown files", opinions)
-	report.addIfEmpty(fsys, repo.SkillsDir, "skill directories", skills)
+	report.addIfEmpty(repo.OpinionsDir, "markdown files", opinions)
+	report.addIfEmpty(repo.SkillsDir, "skill directories", skills)
 
 	indexes := []struct {
-		heading, dir string
-		check        func(body string)
+		heading string
+		check   func(body string)
 	}{
-		{scopeHeading, repo.OpinionsDir, func(body string) { report.checkScope(body, opinions) }},
-		{layoutHeading, repo.OpinionsDir, func(body string) { report.checkLayout(body, opinions) }},
-		{skillsHeading, repo.SkillsDir, func(body string) { report.checkSkills(body, skills) }},
+		{scopeHeading, func(body string) { report.checkScope(body, opinions) }},
+		{layoutHeading, func(body string) { report.checkLayout(body, opinions) }},
+		{skillsHeading, func(body string) { report.checkSkills(body, skills) }},
 	}
 	for _, index := range indexes {
 		if body, ok := sectionOf(readme, index.heading); ok {
 			index.check(body)
-		} else if repo.IsDir(fsys, index.dir) {
+		} else {
 			report.add("README.md: '## %s' section not found: its index check can't run", index.heading)
 		}
 	}

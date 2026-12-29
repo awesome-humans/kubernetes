@@ -6,9 +6,12 @@ package release
 import (
 	"encoding/json"
 	"fmt"
+	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -59,6 +62,28 @@ func Update(root, stableFile, scheduleFile string, today time.Time) error {
 		return fmt.Errorf("can't write the snapshot: %w", err)
 	}
 	return nil
+}
+
+// Supported returns the supported minor versions in the committed snapshot, oldest first.
+func Supported(fsys fs.FS) ([]string, error) {
+	data, err := fs.ReadFile(fsys, SnapshotFile)
+	if err != nil {
+		return nil, fmt.Errorf("can't read the snapshot: %w", err)
+	}
+	var parsed snapshot
+	if err := json.Unmarshal(data, &parsed); err != nil {
+		return nil, fmt.Errorf("can't parse %s: %w", SnapshotFile, err)
+	}
+	numbers := map[string]int{}
+	for minor := range parsed.Supported {
+		if numbers[minor], err = minorNumber(minor); err != nil {
+			return nil, fmt.Errorf("%s: %w", SnapshotFile, err)
+		}
+	}
+	if len(numbers) < minSupported {
+		return nil, fmt.Errorf("%s lists %d supported versions, want at least %d", SnapshotFile, len(numbers), minSupported)
+	}
+	return slices.SortedFunc(maps.Keys(numbers), func(a, b string) int { return numbers[a] - numbers[b] }), nil
 }
 
 // replace swaps in a complete new file with the old one's mode, so a failed write can't leave

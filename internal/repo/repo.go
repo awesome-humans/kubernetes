@@ -2,12 +2,11 @@
 // returns is relative to the repository root, with forward slashes, so a finding reads the
 // same on any platform.
 //
-// A content directory that doesn't exist yet lists as empty, because the repository is still
-// being set up (PLAN.md). Phase 6 makes a missing opinions/, templates/, or skills/ an error.
+// A directory that doesn't exist is an error, never an empty list. A check that read nothing
+// would otherwise pass.
 package repo
 
 import (
-	"errors"
 	"fmt"
 	"io/fs"
 	"path"
@@ -68,9 +67,9 @@ func Research(fsys fs.FS) ([]string, error) {
 
 // Skills returns the names of the directories under skills/, sorted.
 func Skills(fsys fs.FS) ([]string, error) {
-	entries, err := readDir(fsys, SkillsDir)
+	entries, err := fs.ReadDir(fsys, SkillsDir)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("can't list %s/: %w", SkillsDir, err)
 	}
 	var names []string
 	for _, entry := range entries {
@@ -83,9 +82,6 @@ func Skills(fsys fs.FS) ([]string, error) {
 
 // Templates returns every file under templates/, sorted.
 func Templates(fsys fs.FS) ([]string, error) {
-	if !IsDir(fsys, TemplatesDir) {
-		return nil, nil
-	}
 	var files []string
 	err := fs.WalkDir(fsys, TemplatesDir, func(name string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -112,9 +108,9 @@ func WithHeader(templates []string) []string {
 
 // FilesIn returns the files directly under dir with the extension, sorted.
 func FilesIn(fsys fs.FS, dir, ext string) ([]string, error) {
-	entries, err := readDir(fsys, dir)
+	entries, err := fs.ReadDir(fsys, dir)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("can't list %s/: %w", dir, err)
 	}
 	var files []string
 	for _, entry := range entries {
@@ -123,17 +119,6 @@ func FilesIn(fsys fs.FS, dir, ext string) ([]string, error) {
 		}
 	}
 	return files, nil
-}
-
-func readDir(fsys fs.FS, dir string) ([]fs.DirEntry, error) {
-	entries, err := fs.ReadDir(fsys, dir)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, fmt.Errorf("can't list %s/: %w", dir, err)
-	}
-	return entries, nil
 }
 
 func hasExt(name, ext string) bool {

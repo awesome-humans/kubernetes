@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 )
 
@@ -168,5 +169,31 @@ func TestUpdateLeavesSnapshotOnBadDownload(t *testing.T) {
 				t.Errorf("the snapshot changed to %s", got)
 			}
 		})
+	}
+}
+
+func TestSupported(t *testing.T) {
+	tests := []struct{ name, snapshot, want, wantErr string }{
+		{"sorted by number, not text", `{"latest": "1.101", "supported": {"1.101": "x", "1.99": "x", "1.100": "x"}}`, "1.99 1.100 1.101", ""},
+		{"too few", `{"latest": "1.38", "supported": {"1.38": "x"}}`, "", "lists 1 supported versions, want at least 3"},
+		{"not a version", `{"supported": {"1.38": "x", "1.37": "x", "../x": "x"}}`, "", "not a minor version"},
+		{"not JSON", "<html>", "", "can't parse"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := Supported(fstest.MapFS{SnapshotFile: {Data: []byte(test.snapshot)}})
+			if test.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), test.wantErr) {
+					t.Errorf("Supported() error = %v, want %q", err, test.wantErr)
+				}
+				return
+			}
+			if err != nil || strings.Join(got, " ") != test.want {
+				t.Errorf("Supported() = %q, %v, want %q", got, err, test.want)
+			}
+		})
+	}
+	if _, err := Supported(fstest.MapFS{}); err == nil {
+		t.Error("Supported() without a snapshot returned no error")
 	}
 }

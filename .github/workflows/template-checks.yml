@@ -1,0 +1,67 @@
+name: Template checks
+
+# Checks every file under templates/ the way Kubernetes reads it. The Go checks workflow doesn't
+# run these, because their dependencies take longer to build.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # Each job lists different files here, so each has a build cache of its own.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            cmd/kube-linter/go.sum
+            cmd/template-checks/go.sum
+
+      # Pin just to a release that was at least two weeks old when picked.
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
+        with:
+          tool: just@1.60.0
+
+      - name: Lint and test the template checks
+        run: just test-template-checks
+
+      - name: Verify the templates build, decode strictly, and meet the restricted level
+        run: just validate-templates
+
+      - name: Lint the templates with kube-linter
+        run: just lint-templates
+
+  dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: cmd/template-checks/go.sum
+
+      # Pin just to a release that was at least two weeks old when picked.
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
+        with:
+          tool: just@1.60.0
+
+      # Downloads an API server and etcd for each supported version. envtest checks each archive
+      # against the index that cmd/template-checks/dryrun.go pins.
+      - name: Dry-run the templates on every supported Kubernetes version
+        run: just dry-run-templates

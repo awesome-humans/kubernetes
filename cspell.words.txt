@@ -3,6 +3,7 @@
 # Never add an American spelling. For a quoted title, see AGENTS.md: Writing style.
 Agentgateway
 agentskills
+agnhost
 backquotes
 backticks
 binstall
@@ -15,6 +16,7 @@ Evgheni
 frontmatter
 Germain
 gofmt
+gomod
 Greptile
 gsub
 ITNEXT
@@ -24,6 +26,7 @@ katex
 keyless
 Kostis
 Kubeconform
+kyaml
 Learnk
 learnkube
 lifecycles
@@ -35,9 +38,13 @@ lycheeverse
 mccune
 mckenna
 Melcher
+netexec
+openpgp
 paywalled
+relatime
 RLENGTH
 Rochniak
+rollout
 Rollouts
 RSTART
 severities
@@ -47,6 +54,7 @@ syntaxes
 Tafani
 taiki
 TauCeti
+testdata
 tolower
 triages
 unformatted
