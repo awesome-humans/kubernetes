@@ -137,7 +137,7 @@ A tool that asks for `nodes/proxy` might need only `nodes/pods`, which `denis-ge
 
 - **Set up the trust first.** The provider has to trust the cluster's service accounts, so follow its documentation, and ask the cluster's operator whether the trust is in place.
 - **Grant the identity only what the app needs at the provider,** because an attacker who runs code in the Pod can use it too. `kubernetes-docs` applies the same rule to two close cases: the "minimum permissions required by each service account" in the cluster ([Kubernetes: Service Accounts](https://kubernetes.io/docs/concepts/security/service-accounts/#grant-permissions)), and a node's cloud credentials, where it says to "limit permissions given to instance credentials" ([Kubernetes: Securing a Cluster](https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/#restricting-cloud-metadata-api-access)).
-- **Allow egress to the provider's endpoints,** because the app's [NetworkPolicy](#networkpolicy) denies what it doesn't list.
+- **Allow egress to the provider's endpoints,** because the app's [NetworkPolicy](#networkpolicy) denies what it doesn't list. A NetworkPolicy can't name a host, only [Pods, namespaces, and IP blocks](https://kubernetes.io/docs/concepts/services-networking/network-policies/), so allow the address ranges and port from the provider's documentation with an `ipBlock`, or use the plugin's own host name rules where it has them, such as [Cilium's `toFQDNs`](https://docs.cilium.io/en/stable/security/dns/). Untested.
 
 Whether a provider accepts the token is untested.
 
