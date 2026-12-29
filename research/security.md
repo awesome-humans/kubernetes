@@ -303,7 +303,7 @@ The person debugging needs these permissions, as well as read access to Pods:
 - **`patch` on `pods/ephemeralcontainers`:** adds the container, as the page above says.
 - **`create` on `pods/attach`:** opens the interactive session. With `-i`, the command [attaches by default](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/), and attaching [needs `create`](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/#AuthorizePodWebsocketUpgradeCreatePermission).
 
-Don't grant either to the app. Together, they let the holder run any image inside a Pod that already exists, and control it.
+Don't grant either to the app. The first alone lets the holder run any image inside a Pod that already exists, and the second lets them attach to a running container.
 
 Scanning, signing, and building the image belong to CI.
 
