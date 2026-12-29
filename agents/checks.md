@@ -33,7 +33,7 @@ The `Template checks` workflow runs these on every pull request, on each templat
 
 `just test-template-checks` tests the checks themselves. `just verify` runs all of these except the dry run, which downloads about 220 MB the first time and the archives' index on every run.
 
-The `Template run` workflow runs **`just run-templates`** on a temporary kind cluster. It runs weekly, by hand, and on a pull request that changes `templates/`, `cmd/template-checks/`, the workflow file, or the `justfile`. It runs only the default copy, without any profile's house regions. The template's image is a sample that can't be pulled, so `cmd/template-checks/running/` swaps in Kubernetes' test image, agnhost.
+The `Template run` workflow runs **`just run-templates`** on a temporary kind cluster. It runs weekly, by hand, and on a pull request that changes `templates/`, `cmd/template-checks/`, `internal/`, the root `go.mod`, the workflow file, or the `justfile`. `internal/` and `go.mod` are there because `cmd/template-checks` builds against them. It runs only the default copy, without any profile's house regions. The template's image is a sample that can't be pulled, so `cmd/template-checks/running/` swaps in Kubernetes' test image, agnhost.
 
 - **It shows** that the container starts as the template's user with a seccomp filter, a read-only root filesystem, a writable `/tmp`, the mounted Secret, and no API token. It also shows that the Service reaches the container from the `gateway` namespace, and not from another one.
 - **It doesn't show** that a real app works with these settings, that the memory limit suits one, or that the egress rules block traffic.

@@ -13,6 +13,9 @@ on:
     paths:
       - templates/**
       - cmd/template-checks/**
+      # cmd/template-checks builds against internal/, which is in the root module.
+      - internal/**
+      - go.mod
       - .github/workflows/template-run.yml
       - justfile # Holds run-templates
   schedule:
