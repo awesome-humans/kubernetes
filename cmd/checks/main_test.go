@@ -2,6 +2,7 @@ package main
 
 import (
 	"io"
+	"io/fs"
 	"testing"
 	"testing/fstest"
 )
@@ -14,11 +15,14 @@ func TestRunExitCodes(t *testing.T) {
 			"go.mod":               {},
 			"README.md":            {Data: []byte(readme)},
 			"opinions/security.md": {},
+			"skills/vet-source":    {Mode: fs.ModeDir},
 		}
 	}
-	indexed := "## Scope\n\n- **[Security](opinions/security.md):** contexts\n\n## Repository layout\n\n├── opinions/\n│   └── security.md\n"
+	indexed := "## Scope\n\n- **[Security](opinions/security.md):** contexts\n\n## Repository layout\n\n├── opinions/\n│   └── security.md\n\n## Maintenance via skills\n\n| `vet-source` | Vet |\n"
 	unreadable := root(indexed)
 	delete(unreadable, "README.md")
+	noSkills := root(indexed)
+	delete(noSkills, "skills/vet-source")
 
 	tests := []struct {
 		name string
@@ -29,6 +33,7 @@ func TestRunExitCodes(t *testing.T) {
 		{"clean", []string{"validate-readme-index"}, root(indexed), 0},
 		{"findings", []string{"validate-readme-index"}, root(""), 1},
 		{"unreadable file", []string{"validate-readme-index"}, unreadable, 1},
+		{"missing directory", []string{"validate-readme-index"}, noSkills, 1},
 		{"wrong directory", []string{"validate-readme-index"}, fstest.MapFS{}, 2},
 		{"unknown check", []string{"validate-everything"}, root(indexed), 2},
 		{"no arguments", nil, root(indexed), 2},

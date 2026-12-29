@@ -2,6 +2,8 @@ package site
 
 import (
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -42,12 +44,18 @@ var today = time.Date(2026, 12, 27, 9, 0, 0, 0, time.UTC)
 
 type files map[string]string
 
-// bare is a repository with none of the parts that PLAN.md's later phases add.
+// bare is a repository whose content directories are all empty.
 var bare = files{
 	"README.md":         "# Kubernetes\n\nSee [the plan](PLAN.md).\n\n## Repository layout\n",
 	"PLAN.md":           "# Plan\n",
 	"HOUSE-OPINIONS.md": "# House opinions\n",
 	"AGENTS.md":         "# Agents\n",
+	"agents/":           "",
+	"assets/diagrams/":  "",
+	"opinions/":         "",
+	"research/":         "",
+	"skills/":           "",
+	"templates/":        "",
 }
 
 var full = bare.with(files{
@@ -75,15 +83,23 @@ func (f files) with(more files) files {
 // build stages the files into out, and returns the findings.
 func (f files) build(t *testing.T, out string) []string {
 	t.Helper()
-	fsys := fstest.MapFS{}
-	for name, text := range f {
-		fsys[name] = &fstest.MapFile{Data: []byte(text)}
-	}
-	findings, err := Build(fsys, out, today)
+	findings, err := Build(f.fs(), out, today)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return findings
+}
+
+func (f files) fs() fstest.MapFS {
+	fsys := fstest.MapFS{}
+	for name, text := range f {
+		if dir, ok := strings.CutSuffix(name, "/"); ok {
+			fsys[dir] = &fstest.MapFile{Mode: fs.ModeDir}
+			continue
+		}
+		fsys[name] = &fstest.MapFile{Data: []byte(text)}
+	}
+	return fsys
 }
 
 // staged builds the files, and returns every staged file by its path under kubernetes/.
@@ -319,8 +335,19 @@ func TestExports(t *testing.T) {
 	}
 }
 
-// The site has to stage at every phase of PLAN.md, and link to nothing that isn't there.
-func TestMissingPartsGetNoPage(t *testing.T) {
+func TestMissingDirectoryIsAnError(t *testing.T) {
+	for _, dir := range []string{"agents", "assets/diagrams", "opinions", "research", "skills", "templates"} {
+		fsys := bare.fs()
+		delete(fsys, dir)
+		_, err := Build(fsys, t.TempDir(), today)
+		if !errors.Is(err, fs.ErrNotExist) || !strings.Contains(err.Error(), "can't list "+dir+"/") {
+			t.Errorf("without %s/: error = %v, want it to name the directory", dir, err)
+		}
+	}
+}
+
+// The site links to nothing that isn't there.
+func TestEmptyPartsGetNoPage(t *testing.T) {
 	got := bare.staged(t)
 	want := []string{"house-opinions.md", "index.md", "llms.txt", "nav.json", "raw/none/AGENTS.md.txt", "raw/none/HOUSE-OPINIONS.md.txt", "sources.json"}
 	if pages := slices.Sorted(maps.Keys(got)); !slices.Equal(pages, want) {
@@ -335,7 +362,7 @@ func TestMissingPartsGetNoPage(t *testing.T) {
 
 	early := bare.with(files{"AWESOME-HUMANS.md": rosterText, "research/upgrades.md": full["research/upgrades.md"]}).staged(t)
 	if strings.Contains(early["research/upgrades.md"], "opinions/index.md") {
-		t.Errorf("a topic links the missing opinions:\n%s", early["research/upgrades.md"])
+		t.Errorf("a topic links the empty opinions overview:\n%s", early["research/upgrades.md"])
 	}
 }
 

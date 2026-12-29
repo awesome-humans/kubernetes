@@ -20,7 +20,7 @@ func Metadata(fsys fs.FS) (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
-	report.addIfEmpty(fsys, repo.OpinionsDir, "markdown files", opinions)
+	report.addIfEmpty(repo.OpinionsDir, "markdown files", opinions)
 
 	// An empty research/ isn't a finding: resolve-research deletes each topic it finishes.
 	research, err := repo.Research(fsys)
@@ -32,7 +32,7 @@ func Metadata(fsys fs.FS) (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
-	report.addIfEmpty(fsys, repo.TemplatesDir, "files", templates)
+	report.addIfEmpty(repo.TemplatesDir, "files", templates)
 	templates = repo.WithHeader(templates)
 
 	kinds := []struct {

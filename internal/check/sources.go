@@ -20,17 +20,11 @@ type citing struct {
 
 // Sources checks the roster, and that every source an opinion or template cites is on it and may
 // be cited. research/ is exempt, because a topic can cite unvetted material that it flags.
-//
-// Without a roster there's nothing to check, unless a file cites a source.
 func Sources(fsys fs.FS) (Report, error) {
 	report := Report{Failure: "Roster and source validation failed:"}
 	files, err := report.citingFiles(fsys)
 	if err != nil {
 		return Report{}, err
-	}
-	if len(files) == 0 && !repo.IsFile(fsys, repo.Roster) {
-		report.Summary = fmt.Sprintf("No %s yet, and no opinion or template cites a source.", repo.Roster)
-		return report, nil
 	}
 
 	text, err := repo.Read(fsys, repo.Roster)

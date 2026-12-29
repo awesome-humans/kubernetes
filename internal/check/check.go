@@ -3,10 +3,7 @@ package check
 
 import (
 	"fmt"
-	"io/fs"
 	"slices"
-
-	"github.com/awesome-humans/kubernetes/internal/repo"
 )
 
 // Report is what a check found. A finding is the check's output, not an error: an error means
@@ -21,9 +18,10 @@ func (r *Report) add(format string, args ...any) {
 	r.Findings = append(r.Findings, fmt.Sprintf(format, args...))
 }
 
-// addIfEmpty reports a content directory that exists but holds nothing the check reads.
-func (r *Report) addIfEmpty(fsys fs.FS, dir, what string, found []string) {
-	if len(found) == 0 && repo.IsDir(fsys, dir) {
+// addIfEmpty reports a content directory that holds nothing the check reads. A missing one is an
+// error before this.
+func (r *Report) addIfEmpty(dir, what string, found []string) {
+	if len(found) == 0 {
 		r.add("no %s found under %s/", what, dir)
 	}
 }
