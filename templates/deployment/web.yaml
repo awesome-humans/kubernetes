@@ -51,8 +51,7 @@ spec:
               readOnly: true
       volumes:
         - name: tmp
-          emptyDir:
-            sizeLimit: 64Mi # Sample value
+          emptyDir: {}
         - name: database
           secret:
             secretName: web-database # Create this Secret outside Git
