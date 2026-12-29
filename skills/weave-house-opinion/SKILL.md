@@ -15,8 +15,6 @@ House opinions are a house profile's preferences, such as the maintainer's `simo
 
 "This repository" in this skill means [awesome-humans/kubernetes](https://github.com/awesome-humans/kubernetes). Run the skill in a checkout, where each path in it, such as `opinions/` or `templates/`, is relative to the repository's root.
 
-Phase 6 of [PLAN.md](../../PLAN.md) adds `opinions/` and `templates/`, so until then an entry waits in the inbox. **Review by 2027-03-31.**
-
 ## Steps
 
 1. **Take the entry** from the HOUSE-OPINIONS.md inbox, with its profile. If a profile's owner asks directly, add the entry to the inbox first, so the record starts there. The profile must be in HOUSE-OPINIONS.md's Profiles table and registered for this ecosystem in [awesome-humans/website: `houses.toml`](https://github.com/awesome-humans/website/blob/main/houses.toml). If it isn't, stop and ask the maintainer: a new profile needs their approval. In a [private copy of this repository](https://awesome-humans.net/house-profiles/#keep-your-own-profile-private), the Profiles table is enough, and the owner of the copy approves its profiles.

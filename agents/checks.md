@@ -19,7 +19,7 @@
 - Test each check with table cases built from the failures it catches, such as a relative date or a duplicate roster ID, and run them with `just test`. A check reads the repository through an `fs.FS`, so a test passes an `fstest.MapFS` and writes nothing to disk.
 - `just validate-skills` is the exception to the Go command. It runs skills-ref, the Agent Skills specification's reference validator, which `.github/requirements.txt` pins. It's published only to PyPI, so it has its own workflow, `Validate skills`.
 - A directory that exists but is empty is a finding, except `research/`. `build-site` stages no page for a missing or empty one.
-- Until `opinions/` and `templates/` exist, the checks pass without them. They pass without `skills/` too, but `just validate-skills` doesn't. Phase 6 of [PLAN.md](../PLAN.md) makes a missing directory fail. **Review by 2027-03-31.**
+- The checks pass when `opinions/`, `templates/`, or `skills/` is missing, but `just validate-skills` fails without `skills/`. Phase 6 of [PLAN.md](../PLAN.md) makes a missing directory fail. **Review by 2027-03-31.**
 - When you add or rename a subcommand, update the table in [README.md: Repository scripts](../README.md#repository-scripts) and the layout tree.
 - `go.mod` pins the Go toolchain, the YAML parser, and staticcheck. Renovate bumps them.
 

@@ -1,0 +1,107 @@
+# awesome-humans/kubernetes template | targets: kubernetes-1.38 | last-reviewed: 2026-12-28 | sources: kubernetes-docs, rory-mccune
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: web
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 2 # Sample value
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: web
+    spec:
+      serviceAccountName: web
+      automountServiceAccountToken: false # Set to true only if the app calls the Kubernetes API
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001 # Sample value: the numeric user that the image is built for
+        runAsGroup: 10001 # Sample value
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: registry.example.com/web # kustomization.yaml adds the digest, so never apply this file alone
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 100m # Sample value
+              memory: 128Mi # Sample value
+            limits:
+              memory: 128Mi # Sample value: keep it equal to the request
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: database
+              mountPath: /etc/web/database
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: database
+          secret:
+            secretName: web-database # Create this Secret outside Git
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  selector:
+    app.kubernetes.io/name: web
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: # The namespace of the gateway that sends the app its traffic
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gateway
+      ports:
+        - protocol: TCP
+          port: http
+  egress:
+    - to: # Cluster DNS
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to: # The app's own database
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: web-database
+      ports:
+        - protocol: TCP
+          port: 5432

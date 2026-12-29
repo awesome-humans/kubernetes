@@ -8,6 +8,7 @@ backticks
 binstall
 Breck
 Codefresh
+Dereeper
 distroless
 envtest
 Evgheni
@@ -43,6 +44,7 @@ severities
 smol
 staticcheck
 syntaxes
+Tafani
 taiki
 TauCeti
 tolower

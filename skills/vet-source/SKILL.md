@@ -15,8 +15,6 @@ Apply the admission criteria in [AWESOME-HUMANS.md](../../AWESOME-HUMANS.md) to 
 
 "This repository" in this skill means [awesome-humans/kubernetes](https://github.com/awesome-humans/kubernetes). Run the skill in a checkout, where each path in it, such as `opinions/` or `templates/`, is relative to the repository's root.
 
-Phase 6 of [PLAN.md](../../PLAN.md) adds what isn't here yet: `opinions/` and `templates/`. **Review by 2027-03-31.**
-
 ## Orchestration
 
 As [agents/orchestration.md](../../agents/orchestration.md) describes, delegate the evidence gathering in step 3, such as searching archives and sampling posts, to worker agents. Only the editor weighs the evidence, decides, and edits the roster.
