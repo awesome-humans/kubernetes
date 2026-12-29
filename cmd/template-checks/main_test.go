@@ -1,12 +1,17 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/awesome-humans/kubernetes/internal/check"
 )
 
 const (
@@ -93,6 +98,29 @@ func TestValidate(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// One API server that can't start mustn't hide what the others found.
+func TestRunPrintsFindingsBeforeAnError(t *testing.T) {
+	const name = "finds-and-fails"
+	commands[name] = command{run: func(context.Context, fs.FS, []string) (check.Report, error) {
+		return check.Report{Failure: "Failed:", Findings: []string{"a finding"}, Summary: "All passed."}, errors.New("no server")
+	}}
+	t.Cleanup(func() { delete(commands, name) })
+	root := t.TempDir()
+	for _, file := range []string{"AGENTS.md", "go.mod"} {
+		if err := os.WriteFile(filepath.Join(root, file), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	var output strings.Builder // Both streams, to check their order.
+	if got := run(t.Context(), []string{name, root}, &output, &output); got != exitFindings {
+		t.Errorf("exit code = %d, want %d", got, exitFindings)
+	}
+	if want := "Failed:\n  - a finding\nfinds-and-fails: no server\n"; output.String() != want {
+		t.Errorf("output = %q, want %q", output.String(), want)
 	}
 }
 

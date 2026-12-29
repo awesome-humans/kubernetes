@@ -74,17 +74,19 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 
 	report, err := command.run(ctx, fsys, args)
-	if err != nil {
-		fmt.Fprintf(stderr, "%s: %v\n", name, err)
-		return exitFindings
-	}
-	if len(report.Findings) == 0 {
+	if err == nil && len(report.Findings) == 0 {
 		fmt.Fprintln(stdout, report.Summary)
 		return exitClean
 	}
-	fmt.Fprintln(stdout, report.Failure)
-	for _, finding := range report.Findings {
-		fmt.Fprintf(stdout, "  - %s\n", finding)
+	// A dry run can return both: findings from some versions, and an error from another.
+	if len(report.Findings) > 0 {
+		fmt.Fprintln(stdout, report.Failure)
+		for _, finding := range report.Findings {
+			fmt.Fprintf(stdout, "  - %s\n", finding)
+		}
+	}
+	if err != nil {
+		fmt.Fprintf(stderr, "%s: %v\n", name, err)
 	}
 	return exitFindings
 }
