@@ -138,7 +138,21 @@ run-templates:
     k() { docker exec -i "$name-control-plane" kubectl --kubeconfig /etc/kubernetes/admin.conf "$@"; }
     trap 'kind delete cluster || true; rm -rf "$scratch"' EXIT
 
-    go -C cmd/template-checks tool kustomize build "$PWD/cmd/template-checks/running" > "$scratch/web.yaml"
+    # A root filesystem that a user can't write to can still be mounted read-write, so this reads
+    # the mount options of / from /proc/mounts instead of trying a write.
+    read_only_root='grep -Eq "^[^ ]+ / [^ ]+ ro[, ]"'
+    if ! echo 'overlay / overlay ro,relatime 0 0' | sh -c "$read_only_root" ||
+        echo 'overlay / overlay rw,relatime,errors=remount-ro 0 0' | sh -c "$read_only_root"; then
+        echo "The root filesystem check can't tell a read-only mount from a read-write one" >&2
+        exit 1
+    fi
+
+    # Run only the default copy: the files under templates/ hold every profile's house regions.
+    go -C cmd/template-checks tool template-checks render-templates "$PWD" "$scratch/templates"
+    mkdir "$scratch/running"
+    cp cmd/template-checks/running/kustomization.yaml "$scratch/running/"
+    cp "$scratch/templates/none/templates/deployment/manifest.yaml" "$scratch/running/template.yaml"
+    go -C cmd/template-checks tool kustomize build "$scratch/running" > "$scratch/web.yaml"
     # Without --image, kind uses the node image that its own release pins by digest.
     kind create cluster --wait 3m
     k version
@@ -158,11 +172,16 @@ run-templates:
     fail() { echo "$1" >&2; exit 1; }
     [ "$(id -u):$(id -g)" = 10001:10001 ] || fail "It runs as $(id)"
     grep -Eq '^Seccomp:[[:space:]]+2$' /proc/self/status || fail "It has no seccomp filter"
-    if touch /probe 2> /dev/null; then fail "The root filesystem is writable"; fi
     touch /tmp/probe || fail "/tmp isn't writable"
     [ -r /etc/web/database/password ] || fail "It can't read the mounted Secret"
     [ ! -e /var/run/secrets/kubernetes.io/serviceaccount ] || fail "It has an API token"
     SCRIPT
+
+    mounts="$(k -n web exec deployment/web -- cat /proc/mounts)"
+    if ! sh -c "$read_only_root" <<< "$mounts"; then
+        printf "The root filesystem isn't mounted read-only:\n%s\n" "$mounts" >&2
+        exit 1
+    fi
 
     echo "Checking who can reach the Service"
     image="$(k -n web get deployment web -o 'jsonpath={.spec.template.spec.containers[0].image}')"

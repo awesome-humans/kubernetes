@@ -65,8 +65,9 @@ func render(fsys fs.FS) ([]manifest, []string, error) {
 	var manifests []manifest
 	var findings []string
 	defaults := map[string]string{}
+	used := map[string]bool{}
 	for _, profile := range append([]string{""}, slices.Compact(profiles)...) {
-		copied, found, err := renderCopy(names, texts, profile)
+		copied, found, err := renderCopy(names, texts, profile, used)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -80,14 +81,25 @@ func render(fsys fs.FS) ([]manifest, []string, error) {
 			manifests = append(manifests, m)
 		}
 	}
+	// A house region can list a file that the default copy doesn't, so this waits for every copy. A
+	// failed build stops before it has read every file, so its own finding comes first.
+	if len(findings) == 0 {
+		for _, name := range names {
+			if !used[name] {
+				findings = append(findings, fmt.Sprintf("%s: no kustomization uses this file, so nothing checks it", name))
+			}
+		}
+	}
 	if len(findings) == 0 && len(manifests) == 0 {
 		findings = append(findings, "no manifests found under "+repo.TemplatesDir+"/")
 	}
 	return manifests, findings, nil
 }
 
-func renderCopy(names []string, texts map[string]string, profile string) (manifests []manifest, findings []string, err error) {
-	files := &recorder{FileSystem: filesys.MakeFsInMemory(), read: map[string]bool{}}
+// renderCopy builds one copy of the templates. It adds to used each file that the copy's
+// kustomizations read, and each file outside them, which needs no kustomization.
+func renderCopy(names []string, texts map[string]string, profile string, used map[string]bool) (manifests []manifest, findings []string, err error) {
+	files := &recorder{FileSystem: filesys.MakeFsInMemory(), read: used}
 	var kustomizations []string
 	for _, name := range names {
 		if err := files.WriteFile("/"+name, []byte(house.Copy(name, texts[name], profile))); err != nil {
@@ -111,13 +123,13 @@ func renderCopy(names []string, texts map[string]string, profile string) (manife
 		manifests = append(manifests, m)
 	}
 
-	built := len(findings) == 0
 	for _, name := range names {
 		inside := slices.ContainsFunc(kustomizations, func(dir string) bool { return strings.HasPrefix(name, dir+"/") })
-		switch {
-		case inside && built && !files.read["/"+name]:
-			findings = append(findings, fmt.Sprintf("%s: no kustomization uses this file, so nothing checks it", name))
-		case !inside && slices.Contains([]string{".yaml", ".yml"}, path.Ext(name)):
+		if inside {
+			continue
+		}
+		used[name] = true
+		if slices.Contains([]string{".yaml", ".yml"}, path.Ext(name)) {
 			manifests = append(manifests, manifest{name, profile, []byte(house.Copy(name, texts[name], profile))})
 		}
 	}
@@ -131,6 +143,6 @@ type recorder struct {
 }
 
 func (r *recorder) ReadFile(name string) ([]byte, error) {
-	r.read[path.Clean("/"+name)] = true
+	r.read[strings.TrimPrefix(path.Clean("/"+name), "/")] = true
 	return r.FileSystem.ReadFile(name)
 }

@@ -1,11 +1,12 @@
-# The Deployment template as just run-templates runs it. The template's image is a sample that
-# can't be pulled, so this swaps in Kubernetes' own test image, which serves HTTP on port 8080.
-# Everything else is the template's.
+# The Deployment template as just run-templates runs it. The recipe copies this file beside
+# template.yaml, the built default copy, which has no profile's house regions. The template's image
+# is a sample that can't be pulled, so this swaps in Kubernetes' own test image, which serves HTTP
+# on port 8080. Everything else is the template's.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: web
 resources:
-  - ../../../templates/deployment
+  - template.yaml
 images:
   - name: registry.example.com/web
     newName: registry.k8s.io/e2e-test-images/agnhost

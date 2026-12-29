@@ -66,6 +66,14 @@ func TestValidate(t *testing.T) {
 		{"kustomization that lists a missing file", templates(map[string]string{"templates/app/kustomization.yaml": kustomization + "  - gone.yaml\n"}), []string{"templates/app: kustomize build failed: "}},
 		{"kustomization with an unknown field", templates(map[string]string{"templates/app/kustomization.yaml": kustomization + "resorces: []\n"}), []string{`unknown field "resorces"`}},
 		{"file that no kustomization lists", templates(map[string]string{"templates/app/extra.yaml": deployment}), []string{"templates/app/extra.yaml: no kustomization uses this file"}},
+		{"file that only a profile's kustomization lists", templates(map[string]string{
+			"templates/app/kustomization.yaml": kustomization + "  # house:alice begin\n  # **House:** An example.\n  - extra.yaml\n  # house:alice end\n",
+			"templates/app/extra.yaml":         strings.Replace(deployment, "name: web", "name: extra", 1),
+		}), nil},
+		{"file that no profile's kustomization lists", templates(map[string]string{
+			"templates/app/kustomization.yaml": kustomization + "# house:alice begin\n# **House:** An example.\nnamePrefix: alice-\n# house:alice end\n",
+			"templates/app/extra.yaml":         deployment,
+		}), []string{"templates/app/extra.yaml: no kustomization uses this file"}},
 		{"only comments", templates(map[string]string{"templates/job.yaml": "# Nothing\n"}), []string{"templates/job.yaml: holds no objects"}},
 		{"house region that breaks only its own copy", templates(web("          image:", "          "+region+"          image:")), []string{"templates/app (house:alice): object 1: strict decoding error"}},
 		{"nothing but a schema", fstest.MapFS{"templates/schema.json": {Data: []byte("{}")}}, []string{"no manifests found under templates/"}},
