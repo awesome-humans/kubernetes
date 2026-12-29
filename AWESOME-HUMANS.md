@@ -26,18 +26,18 @@ Every source here meets all four criteria. The `Since` column shows the length o
 
 The table lists 10 sources: 7 people and 3 publications.
 
-| id                 | Kind        | Source                                                                                                                                   | Focus                                                                  | Since |
-| ------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----- |
-| `brian-grant`      | person      | [Brian Grant](https://medium.com/@bgrant0607)                                                                                            | Configuration as data, Kustomize, Helm, the Kubernetes resource model  | 2024  |
-| `denis-germain`    | person      | [Denis Germain: Zwindler's Reflection](https://blog.zwindler.fr/en/)                                                                     | Running clusters: admission policy, Cilium and Flannel, upgrades       | 2017  |
-| `john-howard`      | person      | [John Howard: howardjohn's blog](https://blog.howardjohn.info/)                                                                          | NetworkPolicy, Gateway API, mTLS, Helm techniques, workload identity   | 2021  |
-| `kostis-kapelonis` | person      | [Kostis Kapelonis: posts on the Octopus blog](https://octopus.com/blog/authors/kostis-kapelonis/1/)                                      | GitOps, Argo CD, promotion between environments, manifest previews     | 2020  |
-| `kubernetes-blog`  | publication | [Kubernetes Blog](https://kubernetes.io/blog/)                                                                                           | Release features, removals, and design explained by contributors       | 2015  |
-| `kubernetes-docs`  | publication | [Kubernetes documentation](https://kubernetes.io/docs/)                                                                                  | Official documentation: concepts, tasks, API reference, good practices | 2016  |
-| `learnkube`        | publication | [LearnKube](https://learnkube.com/blog), formerly Learnk8s                                                                               | Resources, graceful shutdown, packet flow, RBAC, manifest validation   | 2018  |
-| `linux-notes`      | person      | [Evgheni: The Linux Notes](https://thelinuxnotes.com/)                                                                                   | etcd and control plane recovery, Longhorn, volume snapshots            | 2022  |
-| `robert-wimmer`    | person      | [Robert Wimmer: TauCeti blog](https://www.tauceti.blog/)                                                                                 | Upgrade notes for each minor version, self-managed clusters            | 2018  |
-| `rory-mccune`      | person      | [Rory McCune: Raesene's Ramblings](https://raesene.github.io/) and posts on [Datadog Security Labs](https://securitylabs.datadoghq.com/) | Cluster and workload security, RBAC, authentication, network policy    | 2016  |
+| id                 | Kind        | Source                                                                                                                                   | Focus                                                                      | Since |
+| ------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----- |
+| `brian-grant`      | person      | [Brian Grant](https://medium.com/@bgrant0607)                                                                                            | Configuration as data, Kustomize, Helm, the Kubernetes resource model      | 2024  |
+| `denis-germain`    | person      | [Denis Germain: Zwindler's Reflection](https://blog.zwindler.fr/en/)                                                                     | Running clusters: admission policy, Cilium and Flannel, upgrades           | 2017  |
+| `john-howard`      | person      | [John Howard: howardjohn's blog](https://blog.howardjohn.info/)                                                                          | NetworkPolicy, Gateway API, mTLS, Helm techniques, keyless provider access | 2021  |
+| `kostis-kapelonis` | person      | [Kostis Kapelonis: posts on the Octopus blog](https://octopus.com/blog/authors/kostis-kapelonis/1/)                                      | GitOps, Argo CD, promotion between environments, manifest previews         | 2020  |
+| `kubernetes-blog`  | publication | [Kubernetes Blog](https://kubernetes.io/blog/)                                                                                           | Release features, removals, and design explained by contributors           | 2015  |
+| `kubernetes-docs`  | publication | [Kubernetes documentation](https://kubernetes.io/docs/)                                                                                  | Official documentation: concepts, tasks, API reference, good practices     | 2016  |
+| `learnkube`        | publication | [LearnKube](https://learnkube.com/blog), formerly Learnk8s                                                                               | Resources, graceful shutdown, packet flow, RBAC, manifest validation       | 2018  |
+| `linux-notes`      | person      | [Evgheni: The Linux Notes](https://thelinuxnotes.com/)                                                                                   | etcd and control plane recovery, Longhorn, volume snapshots                | 2022  |
+| `robert-wimmer`    | person      | [Robert Wimmer: TauCeti blog](https://www.tauceti.blog/)                                                                                 | Upgrade notes for each minor version, self-managed clusters                | 2018  |
+| `rory-mccune`      | person      | [Rory McCune: Raesene's Ramblings](https://raesene.github.io/) and posts on [Datadog Security Labs](https://securitylabs.datadoghq.com/) | Cluster and workload security, RBAC, authentication, network policy        | 2016  |
 
 ## Watch list: track record still forming, or previously strong but now dormant
 
@@ -104,7 +104,7 @@ Citable on how Kubernetes configuration works, with a vendor limit: Brian Grant'
 
 Dormant on Kubernetes: the latest post about it is from [2025-03-25](https://securitylabs.datadoghq.com/articles/ingress-nightmare-vulnerabilities-overview-and-remediation/).
 
-- **Dormancy:** Kubernetes posts since [2020-03-30](https://blog.christophetd.fr/using-k3s-for-command-and-control-on-compromised-linux-hosts/), and a last update to one on 2025-06-18.
+- **Dormancy:** Kubernetes posts since [2020-03-30](https://blog.christophetd.fr/using-k3s-for-command-and-control-on-compromised-linux-hosts/), and the [EKS Pod Identity post](https://securitylabs.datadoghq.com/articles/eks-pod-identity-deep-dive/) was last updated on 2025-06-18.
   The writer is active, with a post from 2026-12-04, but on supply-chain attacks, cloud security, and cryptography.
   A [2026-03-24 post](https://securitylabs.datadoghq.com/articles/litellm-compromised-pypi-teampcp-supply-chain-campaign/) mentions Kubernetes only as one target of a compromised Python package.
 - **Depth:** ["Attacking and securing cloud identities in managed Kubernetes part 1"](https://securitylabs.datadoghq.com/articles/amazon-eks-attacking-securing-cloud-identities/) follows a stolen node credential to a Pod's AWS role, and recommends workload identity over long-lived keys.
@@ -113,7 +113,7 @@ Dormant on Kubernetes: the latest post about it is from [2025-03-25](https://sec
 - **Independence:** Works at Datadog, as `rory-mccune` does, and Rory McCune reviewed both posts under Depth, so neither source is independent of the other.
 - **Conflict of interest:** Datadog sells security monitoring, and the 2025-03-25 post has a section on its products.
 - **Use:** For how an attacker moves between a Pod and a cloud account.
-  Cite `rory-mccune` on attacks, or `john-howard` on choosing workload identity over a provider's API key.
+  Cite `rory-mccune` on attacks, or `john-howard` on choosing workload identity over a cloud or AI provider's stored, long-lived API key or access key, beside another citable source.
 - **Re-evaluate:** On a new Kubernetes post.
   If the source is admitted, never cite it alone on adopting a Datadog product.
 
@@ -141,7 +141,7 @@ Citable on running clusters, from a platform engineer who writes up their own in
 
 ### `john-howard`: Citable
 
-Citable on Kubernetes networking, on Helm technique, and on choosing workload identity over a provider's stored API key, with a limit on service meshes and gateways.
+Citable on Kubernetes networking, on Helm technique, and on choosing workload identity over a cloud or AI provider's stored API key or access key, with a limit on service meshes and gateways.
 
 - **Longevity:** Posts since 2021-03-06, and steadily since [2022-12-19](https://blog.howardjohn.info/posts/operators/), with the latest from 2026-12-02.
 - **Depth:** ["NetworkPolicy: the wrong solution to the right problem"](https://blog.howardjohn.info/posts/netpol-api/) shows how a policy written for Pods is enforced on IP addresses, and when that goes wrong.
@@ -149,7 +149,8 @@ Citable on Kubernetes networking, on Helm technique, and on choosing workload id
   ["Keyless LLM access with Agentgateway"](https://blog.howardjohn.info/posts/keyless-llm-gateway/) replaces a gateway's long-lived provider keys with workload identity, using projected service account tokens on Kubernetes.
 - **Independence:** Works at Solo.io, which sells service mesh and gateway products, on Istio and Agentgateway.
   The post on LLM access is about Agentgateway, the employer's gateway, and part of its setup needs the paid edition.
-- **Cite:** For how networking and charts work, and for choosing workload identity over a cloud or AI provider's stored, long-lived API key.
+- **Cite:** For how networking and charts work, and for choosing workload identity over a cloud or AI provider's stored, long-lived API key or access key.
+  Cite it on that choice only beside another citable source, never alone.
   The post on LLM access supports only that choice: never cite it on replacing any other stored credential, or on choosing a gateway.
   Never cite it on adopting a service mesh, Istio, or Agentgateway, or alone against NetworkPolicy.
 
@@ -275,7 +276,7 @@ Blocked on longevity: about one Kubernetes post a year since 2019, with three ga
 | Date | Decision | Detail |
 | --- | --- | --- |
 | 2026-12-29 | Watch-listed `christophe-tafani-dereeper` | The latest post about Kubernetes is from 2025-03-25, over a year ago. The writer still publishes, but on other subjects |
-| 2026-12-29 | Widened `john-howard` to cover choosing workload identity over a provider's stored, long-lived API key | A post from 2026-12-02 makes that choice for cloud and AI providers, and gives the Kubernetes setup. The limits on service meshes, Istio, Agentgateway, and NetworkPolicy stay |
+| 2026-12-29 | Widened `john-howard` to cover choosing workload identity over a cloud or AI provider's stored, long-lived API key or access key | A post from 2026-12-02 makes that choice, and gives the Kubernetes setup. It needs another citable source beside it. The limits on service meshes, Istio, Agentgateway, and NetworkPolicy stay |
 | 2026-12-27 | Admitted the first 10 sources | All 10 have at least two years of writing, with posts in 2026. `robert-wimmer` is marked `**Corroborate.**`, because its depth is thin |
 | 2026-12-27 | Watch-listed `colin-breck`, `matt-farina`, `robert-melcher`, and `yurii-rochniak` | The first three have written nothing on Kubernetes for over a year. The fourth has three gaps of over a year |
 | 2026-12-27 | Named two repositories as references (no roster change) | `kubernetes/enhancements` and `kubernetes/kubernetes` can support a reference fact, or corroborate a roster-sourced claim. `kubernetes/website` stays part of `kubernetes-docs` and `kubernetes-blog` |
