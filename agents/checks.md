@@ -33,7 +33,7 @@ The `Template checks` workflow runs these on every pull request, on each templat
 
 `just test-template-checks` tests the checks themselves. `just verify` runs all of these except the dry run, which downloads about 220 MB the first time and the archives' index on every run.
 
-The `Template run` workflow runs **`just run-templates`** weekly on a temporary kind cluster. The template's image is a sample that can't be pulled, so `cmd/template-checks/running/` swaps in Kubernetes' test image, agnhost.
+The `Template run` workflow runs **`just run-templates`** on a temporary kind cluster. It runs weekly, by hand, and on a pull request that changes `templates/`, `cmd/template-checks/`, the workflow file, or the `justfile`. It runs only the default copy, without any profile's house regions. The template's image is a sample that can't be pulled, so `cmd/template-checks/running/` swaps in Kubernetes' test image, agnhost.
 
 - **It shows** that the container starts as the template's user with a seccomp filter, a read-only root filesystem, a writable `/tmp`, the mounted Secret, and no API token. It also shows that the Service reaches the container from the `gateway` namespace, and not from another one.
 - **It doesn't show** that a real app works with these settings, that the memory limit suits one, or that the egress rules block traffic.
@@ -43,9 +43,9 @@ Rules for changing them:
 
 - **Keep the two modules apart from the root one, and from each other.** The root `go.mod` lists 7 modules, `cmd/template-checks` about 80, and `cmd/kube-linter` about 145, which would slow every other check down. kube-linter 0.8.3 also doesn't build against the Kubernetes packages that `cmd/template-checks` uses.
 - **Never use a cluster that a check didn't start.** `dry-run-templates` turns off envtest's `USE_EXISTING_CLUSTER`, and `run-templates` gives kind a kubeconfig of its own. Both stop what they started, even after a failure.
-- **When a new Kubernetes version fails the dry run because the index doesn't have it,** move `envtestCommit` in `cmd/template-checks/dryrun.go` to the controller-tools commit that adds it.
+- **When a new Kubernetes version fails the dry run because the index doesn't have it,** move `envtestCommit` in `cmd/template-checks/dryrun.go` to the controller-tools commit that adds it, once the version's archive is at least two weeks old. Until then, the dry run fails on every pull request whose snapshot in `.github/state/` lists the version. Don't move the pin early to pass it.
 - **Renovate bumps the Go modules and the test image.** It doesn't bump `envtestCommit`, because it can't tell how old an archive is, or kind's node image, which comes with kind. It can't hold the test image to two weeks, so check its age in the pull request.
-- **Kustomize stays at 5.8.2 until the Kubernetes packages move to 0.38.** Kustomize 5.8.3 needs a newer kube-openapi, which Kubernetes 0.37 doesn't build against. **Review by 2027-03-31.**
+- **Kustomize stays at 5.8.2 until the Kubernetes packages move to 0.38.** Kustomize 5.8.3 needs a newer kube-openapi, which Kubernetes 0.37 doesn't build against. Two rules in `renovate.json` hold it there, so delete them with this one. **Review by 2027-03-31.**
 
 ## Release watch and harvest reminder
 
