@@ -113,7 +113,7 @@ Dormant on Kubernetes: the latest post about it is from [2025-03-25](https://sec
 - **Independence:** Works at Datadog, as `rory-mccune` does, and Rory McCune reviewed both posts under Depth, so neither source is independent of the other.
 - **Conflict of interest:** Datadog sells security monitoring, and the 2025-03-25 post has a section on its products.
 - **Use:** For how an attacker moves between a Pod and a cloud account.
-  Cite `rory-mccune` on attacks, or `john-howard` on choosing workload identity over a cloud or AI provider's stored, long-lived API key or access key, beside another citable source.
+  Cite `rory-mccune` on attacks, or `john-howard` on choosing workload identity over a cloud or AI provider's stored, long-lived API key or access key, with the second source that its note requires.
 - **Re-evaluate:** On a new Kubernetes post.
   If the source is admitted, never cite it alone on adopting a Datadog product.
 
@@ -150,7 +150,8 @@ Citable on Kubernetes networking, on Helm technique, and on choosing workload id
 - **Independence:** Works at Solo.io, which sells service mesh and gateway products, on Istio and Agentgateway.
   The post on LLM access is about Agentgateway, the employer's gateway, and part of its setup needs the paid edition.
 - **Cite:** For how networking and charts work, and for choosing workload identity over a cloud or AI provider's stored, long-lived API key or access key.
-  Cite it on that choice only beside another citable source, never alone.
+  Never cite it alone on that choice: another citable source must support the reason for it, that a short-lived credential is safer than a long-lived one.
+  The other source doesn't have to recommend workload identity, so [`kubernetes-docs` on credential lifetimes](https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/#rotate-infrastructure-credentials-frequently) is enough, but a page on how tokens work isn't.
   The post on LLM access supports only that choice: never cite it on replacing any other stored credential, or on choosing a gateway.
   Never cite it on adopting a service mesh, Istio, or Agentgateway, or alone against NetworkPolicy.
 
@@ -276,7 +277,7 @@ Blocked on longevity: about one Kubernetes post a year since 2019, with three ga
 | Date | Decision | Detail |
 | --- | --- | --- |
 | 2026-12-29 | Watch-listed `christophe-tafani-dereeper` | The latest post about Kubernetes is from 2025-03-25, over a year ago. The writer still publishes, but on other subjects |
-| 2026-12-29 | Widened `john-howard` to cover choosing workload identity over a cloud or AI provider's stored, long-lived API key or access key | A post from 2026-12-02 makes that choice, and gives the Kubernetes setup. It needs another citable source beside it. The limits on service meshes, Istio, Agentgateway, and NetworkPolicy stay |
+| 2026-12-29 | Widened `john-howard` to cover choosing workload identity over a cloud or AI provider's stored, long-lived API key or access key | A post from 2026-12-02 makes that choice, and gives the Kubernetes setup. A second citable source must support the reason, that a short-lived credential is safer than a long-lived one. The limits on service meshes, Istio, Agentgateway, and NetworkPolicy stay |
 | 2026-12-27 | Admitted the first 10 sources | All 10 have at least two years of writing, with posts in 2026. `robert-wimmer` is marked `**Corroborate.**`, because its depth is thin |
 | 2026-12-27 | Watch-listed `colin-breck`, `matt-farina`, `robert-melcher`, and `yurii-rochniak` | The first three have written nothing on Kubernetes for over a year. The fourth has three gaps of over a year |
 | 2026-12-27 | Named two repositories as references (no roster change) | `kubernetes/enhancements` and `kubernetes/kubernetes` can support a reference fact, or corroborate a roster-sourced claim. `kubernetes/website` stays part of `kubernetes-docs` and `kubernetes-blog` |
