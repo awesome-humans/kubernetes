@@ -26,6 +26,7 @@ katex
 keyless
 Kostis
 Kubeconform
+kyaml
 Learnk
 learnkube
 lifecycles
@@ -38,7 +39,9 @@ mccune
 mckenna
 Melcher
 netexec
+openpgp
 paywalled
+relatime
 RLENGTH
 Rochniak
 rollout
