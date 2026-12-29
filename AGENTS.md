@@ -14,7 +14,7 @@ The repository is **LLM- and agent-agnostic**. Skills follow the [Agent Skills s
 
 Skills live at the specification's canonical path, `skills/<name>/SKILL.md`. Read and follow them from there. If your harness only discovers skills in a directory of its own, symlink that directory to `skills/` locally and keep the link out of git. Don't restructure the repository to suit a harness.
 
-**The repository is being set up.** [PLAN.md](PLAN.md) has the phases. Until each one lands, the directories, skills, and files it adds are named in backticks, not linked. The skills are here, and each one says what it does until phase 6 adds the first opinion. **Review by 2027-03-31.**
+**The repository is being set up.** [PLAN.md](PLAN.md) has the phases. Until each one lands, the directories, skills, and files it adds are named in backticks, not linked. The skills, the first opinion, and its template are here. **Review by 2027-03-31.**
 
 ## Using this repository as a reference
 

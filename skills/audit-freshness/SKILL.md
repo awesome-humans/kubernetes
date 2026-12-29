@@ -15,7 +15,7 @@ Report what's stale. This skill never edits content. Version drift goes to `refr
 
 "This repository" in this skill means [awesome-humans/kubernetes](https://github.com/awesome-humans/kubernetes). Run the skill in a checkout, where each path in it, such as `opinions/` or `templates/`, is relative to the repository's root.
 
-Phase 6 of [PLAN.md](../../PLAN.md) adds what isn't here yet: `opinions/`, `templates/`, and the template checks. **Review by 2027-03-31.**
+Phase 6 of [PLAN.md](../../PLAN.md) adds the template checks. **Review by 2027-03-31.**
 
 ## Tolerances
 

@@ -1,0 +1,8 @@
+# awesome-humans/kubernetes template | targets: kubernetes-1.38 | last-reviewed: 2026-12-29 | sources: kubernetes-docs
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - web.yaml
+images:
+  - name: registry.example.com/web
+    digest: sha256:45b23dee08af5e43a7fea6c4cf9c25ccf269ee113168c19722f87876677c5cb2 # Sample value

@@ -15,8 +15,6 @@ Move every resource to the **latest stable** Kubernetes minor version, remove ad
 
 "This repository" in this skill means [awesome-humans/kubernetes](https://github.com/awesome-humans/kubernetes). Run the skill in a checkout, where each path in it, such as `opinions/` or `templates/`, is relative to the repository's root.
 
-**There's nothing to refresh before phase 6 of [PLAN.md](../../PLAN.md),** which adds the first opinion and template. Until then, run steps 1 and 2 only, and say whether an open trigger pull request can merge as it is. Don't create a stub opinion for a new feature. **Review by 2027-03-31.**
-
 ## Trigger
 
 The `.github/workflows/kubernetes-release-watch.yml` workflow checks Kubernetes' own release data daily. It opens a **trigger pull request** labelled `kubernetes-release` on the branch `automation/kubernetes-release-watch` in three cases: a new minor version ships, a version reaches its end of life, or an end-of-life date moves. A patch release opens nothing.

@@ -60,6 +60,7 @@ Add another candidate only when it fills a gap or replaces one.
    - **The registration:** done in [website#277](https://github.com/awesome-humans/website/pull/277).
    - **The preview and dispatch workflows:** this pull request.
 6. **First opinion.** Research and resolve Security, with one Deployment template.
+   - **The opinion and the template:** done, except for two parts that [research/security.md](research/security.md) holds.
    - **The checks:** make them fail on a missing directory again.
    - **The harvest reminder:** restore the monthly schedule in `harvest-reminder.yml`: 06:00 UTC on the 1st, as in `rust`.
    - **Go live:** in `website`, set the status to `live`, list the three project skills in `ecosystems.toml`, and follow the go-live steps in [its README](https://github.com/awesome-humans/website#ecosystems).
@@ -70,7 +71,7 @@ Add another candidate only when it fills a gap or replaces one.
 
 ## Template checks
 
-Phase 6 adds these with the first template:
+Phase 6 adds these:
 
 1. **On the files, for each pull request:** strict decoding and the `restricted` Pod Security level through Kubernetes' own Go packages, then `kustomize build` and kube-linter.
 2. **Against a real API server, for each pull request:** a server-side dry run on each supported minor version, through envtest. A trial took 2 to 4 seconds a version, with no Docker.

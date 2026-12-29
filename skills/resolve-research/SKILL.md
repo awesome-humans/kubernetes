@@ -15,8 +15,6 @@ metadata:
 
 "This repository" in this skill means [awesome-humans/kubernetes](https://github.com/awesome-humans/kubernetes). Run the skill in a checkout, where each path in it, such as `opinions/` or `templates/`, is relative to the repository's root.
 
-Phase 6 of [PLAN.md](../../PLAN.md) adds what isn't here yet: `opinions/` and `templates/`. **Review by 2027-03-31.**
-
 ## Orchestration
 
 This is **editor-only work, so don't fan it out**. The sources were scanned when the topic was researched. What's left is deciding what an opinion says, which [agents/orchestration.md](../../agents/orchestration.md) reserves for the strongest available model. If a claim needs rechecking, run `research-topic`, which answers without writing, instead of starting a scan here. Have it skip the topic you're resolving when it reads `research/`, because that file holds the claim in doubt. Run `stage-research` again only when the topic itself needs rewriting.

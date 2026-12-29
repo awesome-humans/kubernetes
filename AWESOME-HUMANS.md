@@ -230,7 +230,8 @@ Citable on upgrades, beside another source: much of each post restates the relea
 Citable on security, from a contributor to the CIS benchmark and the [OWASP Kubernetes Top 10](https://www.mccune.org.uk/projects/).
 
 - **Longevity:** Kubernetes posts since [2016-10-08](https://raesene.github.io/blog/2016/10/08/Kubernetes-From-Container-To-Cluster/), with the latest from 2026-11-27.
-- **Depth:** ["When is read-only not read-only?"](https://raesene.github.io/blog/2024/11/11/When-Is-Read-Only-Not-Read-Only/) shows how a read permission allows commands to run in a Pod.
+- **Depth:** ["When is read-only not read-only?"](https://raesene.github.io/blog/2024/11/11/When-Is-Read-Only-Not-Read-Only/) shows how a read permission allowed commands to run in a Pod.
+  It was right for its version, but since 1.35 the API server also requires `create`.
   ["Using the API server proxy to bypass network policies"](https://raesene.github.io/blog/2026/08/21/api-server-proxy-netpol-bypass/) demonstrates a gap between tenants.
 - **Accuracy:** ["Fun with CRDs"](https://raesene.github.io/blog/2021/11/01/fun-with-CRDs/) was corrected two days after it was published.
 - **Conflict of interest:** Works at Datadog, which sells security monitoring.

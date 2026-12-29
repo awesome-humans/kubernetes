@@ -13,7 +13,7 @@ metadata:
 
 Collect what the vetted sources have published since the last scan, and update the opinions from it.
 
-**Don't run a harvest before phase 6 of [PLAN.md](../../PLAN.md),** which adds the first opinion. Stop, and record nothing in the decision log. The first harvest then starts from the date the roster was vetted, so it misses no post. The `Harvest reminder` workflow has no schedule until then, so it opens an issue only when someone runs it by hand. **Review by 2027-03-31.**
+The first harvest starts from the date the roster was vetted, so it misses no post. The `Harvest reminder` workflow has no schedule until phase 6 of [PLAN.md](../../PLAN.md), so it opens an issue only when someone runs it by hand. **Review by 2027-03-31.**
 
 "This repository" in this skill means [awesome-humans/kubernetes](https://github.com/awesome-humans/kubernetes). Run the skill in a checkout, where each path in it, such as `opinions/` or `templates/`, is relative to the repository's root.
 

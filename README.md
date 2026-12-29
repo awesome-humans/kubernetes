@@ -2,16 +2,18 @@
 
 An agentic take on [awesome-kubernetes](https://github.com/ramitsurana/awesome-kubernetes): opinionated guidance for your coding agent, distilled from the writing of awesome humans. Instead of a list of links, it gives one recommendation per question, and each opinion cites its sources. It documents current best practice for Kubernetes, and changes as Kubernetes evolves.
 
-**This repository is being set up, and has no opinions yet.** [PLAN.md](PLAN.md) has the topics and the phases. **Review by 2027-03-31.**
+**This repository is being set up, and has its first opinion.** [PLAN.md](PLAN.md) has the topics still to come and the phases. **Review by 2027-03-31.**
 
 ## Scope
 
-It's for two groups of people, and each opinion says which it's for:
+- **[Security](opinions/security.md):** the security context, user namespaces, API tokens, RBAC, Secrets, NetworkPolicy, images, and the memory limit, for people deploying apps
+
+The repository is for two groups of people, and each opinion says which it's for. These are the topics planned for each:
 
 - **People deploying apps:** security, workloads, resources, networking, configuration, and CI
 - **People running clusters:** upgrades, admission policy, access and tenancy, backup, GitOps, and network plugins
 
-It covers what holds on any conformant cluster. A setting that only one provider has is left to that provider's documentation.
+The opinions cover what holds on any conformant cluster. A setting that only one provider has is left to that provider's documentation.
 
 ## Freshness policy
 
@@ -21,7 +23,7 @@ Every resource records when it was last reviewed against its sources. [agents/me
 
 ## Awesome humans
 
-Every opinion will cite a vetted source: a person, such as Rory McCune or John Howard, or a publication, such as the Kubernetes documentation or blog. A source is admitted on its track record: at least two years of sustained writing, with depth, accuracy, and an independent view. Videos, talks, and podcasts are out of scope for now, because an opinion cites text a reader can check. [AWESOME-HUMANS.md](AWESOME-HUMANS.md) has the roster and the criteria.
+Every opinion cites a vetted source: a person, such as Rory McCune or John Howard, or a publication, such as the Kubernetes documentation or blog. A source is admitted on its track record: at least two years of sustained writing, with depth, accuracy, and an independent view. Videos, talks, and podcasts are out of scope for now, because an opinion cites text a reader can check. [AWESOME-HUMANS.md](AWESOME-HUMANS.md) has the roster and the criteria.
 
 This diagram shows how a source is admitted and what its standing allows. The [admission criteria](AWESOME-HUMANS.md#admission-criteria) and the [`vet-source`](skills/vet-source/SKILL.md) skill are canonical over it.
 
@@ -45,8 +47,11 @@ A house opinion is a preference from experience, not from a vetted source. Each 
 ├── agents/                   ← on-demand agent instructions that AGENTS.md indexes
 ├── assets/diagrams/          ← generated SVG diagrams: rerun the recipe, never edit by hand
 ├── cmd/checks/               ← this repository's own CI checks, one subcommand each
+├── opinions/                 ← the opinions, one topic per file
+│   └── security.md
 ├── research/                 ← saved research topics (staging: promote or discard)
 ├── skills/                   ← agent skills: see Maintenance via skills
+├── templates/                ← copy-paste-ready files that encode the opinions
 └── internal/
     ├── check/                ← one function per check
     ├── citation/             ← removes citations, for the site's citation-free copies
@@ -64,7 +69,7 @@ A house opinion is a preference from experience, not from a vetted source. Each 
 
 Agent skills apply the opinions in a project, check a project against them, and keep them current. `follow-opinions` applies the opinions while your agent writes manifests in your own project, `review-project` checks that project's files, and `research-topic` answers a Kubernetes question from the opinions and their sources. The others maintain this repository. None of them changes a cluster or reads a Secret from one. They follow the [Agent Skills specification](https://agentskills.io/specification), so any compliant agent can run them. Each skill is a directory under [`skills/`](skills) with a `SKILL.md` file.
 
-Until phase 6 of [PLAN.md](PLAN.md) adds the first opinion, `follow-opinions` and `review-project` have nothing to apply, and say so. To run a skill, clone this repository and ask your agent for the skill by name. That phase also publishes the three project skills on awesome-humans.net. **Review by 2027-03-31.**
+To run a skill, clone this repository and ask your agent for the skill by name. Phase 6 of [PLAN.md](PLAN.md) publishes the three project skills on awesome-humans.net. **Review by 2027-03-31.**
 
 The skills split work by cost. Lower-cost worker agents run the web searches and source scans in parallel. The strongest available model is the editor, and only the editor writes to the opinions and templates.
 
