@@ -258,6 +258,7 @@ No vetted source chooses a tool to connect a store. `learnkube` compares the sam
 - **The API server:** an app that calls the Kubernetes API also needs an egress rule for it, or an enforcing plugin can drop the connection however exact the Role is. The template has no such rule, because its app doesn't call the API.
   - **What to allow:** ask the cluster's operator for the API server's addresses and port, and allow them with an `ipBlock`. The app connects to the `kubernetes` Service in the `default` namespace ([Kubernetes: Accessing the Kubernetes API from a Pod](https://kubernetes.io/docs/tasks/run-application/access-api-from-pod/)).
   - **What to test:** either address can fail to match. A plugin might compare the Service's address or the API server's, because it's "not defined whether this happens before or after NetworkPolicy processing" ([Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/#behavior-of-to-and-from-selectors)). Connect from the app's Pod. If that fails, also allow the Service's address and port, which the Pod has in `KUBERNETES_SERVICE_HOST` and `KUBERNETES_SERVICE_PORT_HTTPS`. Untested.
+  - **If both rules fail:** ask the operator which plugin the cluster runs, and whether its `ipBlock` rules match nodes. In Cilium, they don't by default, so a rule for the API server's address doesn't match one that runs on a cluster node. Its documentation says to allow the `kube-apiserver` entity in a `CiliumNetworkPolicy` instead ([Cilium: Layer 3 Policies](https://docs.cilium.io/en/stable/security/policy/layer3/#selecting-pods-or-nodes-with-cidr-ipblock)). For another plugin, follow its own documentation. Untested.
 - **Name the namespace:** a `podSelector` alone matches only the policy's own namespace. Combine it with `kubernetes.io/metadata.name`, which the control plane sets, in one list item. Two list items mean "either", not "both".
 
 **It depends on the network plugin.** Without one that enforces it, a NetworkPolicy "will have no effect", and the API server accepts it anyway. Flannel's default setup is one example. `denis-germain` tested a deny-all policy there that blocked nothing, and later corrected the post to say that Flannel has an optional setting for it ([Denis Germain: Flannel and NetworkPolicies](https://blog.zwindler.fr/en/2026/03/15/flannel-and-networkpolicies-how-to-add-support-with-cilium-in-cni-chaining-mode/), 2026-03-15). Test from another Pod that a blocked connection fails. The API server test can't show this.
@@ -297,7 +298,12 @@ The template needs no change for such an image, because nothing in it runs a she
 
 **Debug it with `kubectl debug`, because `kubectl exec` has no shell to open.** The command adds a temporary container, with its own tools, to the running Pod. Pod Security admission checks that container too, so pass `--profile=restricted` where the namespace enforces the level ([Kubernetes: Debug Running Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container)). Untested.
 
-The person debugging needs permission on `pods/ephemeralcontainers`. Don't grant it to the app, because it lets the holder run any image inside a Pod that already exists.
+The person debugging needs these permissions, as well as read access to Pods:
+
+- **`patch` on `pods/ephemeralcontainers`:** adds the container, as the page above says.
+- **`create` on `pods/attach`:** opens the interactive session. With `-i`, the command [attaches by default](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/), and attaching [needs `create`](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/#AuthorizePodWebsocketUpgradeCreatePermission).
+
+Don't grant either to the app. Together, they let the holder run any image inside a Pod that already exists, and control it.
 
 Scanning, signing, and building the image belong to CI.
 
@@ -479,7 +485,7 @@ The error names four missing settings: `allowPrivilegeEscalation`, `capabilities
 - Whether a mounted Secret updates.
 - Whether an app that calls the Kubernetes API can reach it under a NetworkPolicy.
 
-The weekly kind job in PLAN.md's template checks could cover the first four. The template can't cover the last one, because its app never calls the API and its policy has no rule for the API server. That needs a separate test, with a Pod that calls the API and a policy that allows it.
+The weekly kind job in PLAN.md's template checks could cover the first four, except for user namespaces, which the template never turns on. The template can't cover the last one either, because its app never calls the API and its policy has no rule for the API server. Each needs a separate test: a Pod that sets `hostUsers: false`, and a Pod that calls the API under a policy that allows it.
 
 ## Kubernetes advisories
 
