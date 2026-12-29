@@ -6,7 +6,7 @@ An agentic take on [awesome-kubernetes](https://github.com/ramitsurana/awesome-k
 
 ## Scope
 
-- **[Security](opinions/security.md):** the security context, user namespaces, API tokens, RBAC, Secrets, NetworkPolicy, images, and the memory limit, for people deploying apps
+- **[Security](opinions/security.md):** the security context, user namespaces, API tokens, RBAC, workload identity, Secrets, NetworkPolicy, images, and the memory limit, for people deploying apps
 
 The repository is for two groups of people, and each opinion says which it's for. These are the topics planned for each:
 

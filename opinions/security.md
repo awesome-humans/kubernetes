@@ -7,7 +7,7 @@ sources:
 
 # Security
 
-This opinion is for people deploying apps. Run every container at the `restricted` Pod Security level with a read-only root filesystem, and mount no API token unless the app calls the Kubernetes API. Grant exact permissions, mount Secrets as files, deny traffic by default, and deploy an image without a shell by its digest.
+This opinion is for people deploying apps. Run every container at the `restricted` Pod Security level with a read-only root filesystem, and mount no API token unless the app calls the Kubernetes API. Grant exact permissions, use workload identity instead of a stored key where a cloud or AI provider accepts it, mount other Secrets as files, deny traffic by default, and deploy an image without a shell by its digest.
 
 Start from [templates/deployment/web.yaml](../templates/deployment/web.yaml) and its [kustomization.yaml](../templates/deployment/kustomization.yaml), which apply every setting here that fits any app. Everything here is stable in Kubernetes 1.35 to 1.38, except where the text says otherwise.
 
@@ -133,7 +133,14 @@ A tool that asks for `nodes/proxy` might need only `nodes/pods`, which `denis-ge
 
 ### Secrets
 
-**Mount a [Secret](https://kubernetes.io/docs/reference/kubernetes-api/core/secret-v1/) as a read-only file, in only the container that needs it, never as an environment variable.** An app's environment variables "are often captured for debugging" ([Rory McCune: Kubernetes security fundamentals: Secrets](https://securitylabs.datadoghq.com/articles/kubernetes-security-fundamentals-part-8/)), and can leak "due to crash dumps in logs" ([Kubernetes: Security Checklist](https://kubernetes.io/docs/concepts/security/security-checklist/#secrets)). Mount the whole directory, because a `subPath` mount [doesn't receive updates](https://kubernetes.io/docs/concepts/configuration/secret/#using-secrets-as-files-from-a-pod).
+**Where a cloud or AI provider accepts workload identity, use it instead of a stored, long-lived API key or access key.** The app gets access through a short-lived credential for its own service account, so there's no key to store. For a provider that takes a service account token, mount one as [Service accounts and API tokens](#service-accounts-and-api-tokens) shows. `john-howard` calls API keys "hard to manage, easy to leak", and replaces a gateway's long-lived provider keys this way ([John Howard: Keyless LLM access with Agentgateway](https://blog.howardjohn.info/posts/keyless-llm-gateway/)). `kubernetes-docs` gives the reason: "The shorter the lifetime of a secret or credential the harder it is for an attacker to make use of that credential" ([Kubernetes: Securing a Cluster](https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/#rotate-infrastructure-credentials-frequently)).
+
+- **Set up the trust first.** The provider has to trust the cluster's service accounts, so follow its documentation, and ask the cluster's operator whether the trust is in place.
+- **Allow egress to the provider's endpoints,** because the app's [NetworkPolicy](#networkpolicy) denies what it doesn't list.
+
+Whether a provider accepts the token is untested.
+
+**Mount any other credential from a [Secret](https://kubernetes.io/docs/reference/kubernetes-api/core/secret-v1/) as a read-only file, in only the container that needs it, never as an environment variable.** An app's environment variables "are often captured for debugging" ([Rory McCune: Kubernetes security fundamentals: Secrets](https://securitylabs.datadoghq.com/articles/kubernetes-security-fundamentals-part-8/)), and can leak "due to crash dumps in logs" ([Kubernetes: Security Checklist](https://kubernetes.io/docs/concepts/security/security-checklist/#secrets)). Mount the whole directory, because a `subPath` mount [doesn't receive updates](https://kubernetes.io/docs/concepts/configuration/secret/#using-secrets-as-files-from-a-pod).
 
 **Keep the value out of Git, in plain or base64 form.** Base64 "is not an encryption method", so a committed manifest gives the Secret to everyone who can read it ([Kubernetes: Good practices for Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/#avoid-sharing-secret-manifests)). The template names a Secret, and doesn't include one.
 
@@ -200,8 +207,8 @@ An API server runs no Pods, so everything a kubelet, a container runtime, or a n
 
 ## Sources
 
-- **`kubernetes-docs`:** every section, through its two security checklists and the page for each feature.
+- **`kubernetes-docs`:** every section, through its two security checklists and the page for each feature, and credential lifetimes, in Securing a Cluster.
 - **`rory-mccune`:** the `restricted` level, low ports, `pods/exec`, Secrets as files, external stores, default deny, the API server's proxy, digests, and what a container doesn't isolate.
 - **`denis-germain`:** non-root images first, user namespaces, API tokens, `nodes/proxy`, Flannel, and distroless images.
-- **`john-howard`:** how a NetworkPolicy identifies a Pod. Not cited alone against NetworkPolicy, because the author's employer sells a service mesh.
+- **`john-howard`:** workload identity for a cloud or AI provider, beside `kubernetes-docs`, and how a NetworkPolicy identifies a Pod. The first post is about the employer's gateway, and isn't cited on choosing one. Not cited alone against NetworkPolicy, because the employer also sells a service mesh.
 - **`kubernetes-blog`:** `defaultUser`, in its 1.38 feature post.
