@@ -27,6 +27,18 @@
       "enabled": false
     },
     {
+      "description": "Kubernetes' Go packages, controller-runtime, and Kustomize only build together at matching versions, so bump them in one pull request. kind brings its own node image. minimumReleaseAge holds each to a release at least two weeks old.",
+      "matchManagers": ["gomod"],
+      "matchFileNames": [
+        "cmd/template-checks/go.mod",
+        "cmd/kube-linter/go.mod"
+      ],
+      "matchDepTypes": ["require", "indirect", "tool"],
+      "groupName": "template checks",
+      "minimumReleaseAge": "14 days",
+      "internalChecksFilter": "strict"
+    },
+    {
       "description": "The workflows pin each tool that taiki-e/install-action installs to a release at least two weeks old when picked. minimumReleaseAge holds Renovate to that, and strict keeps a younger release from being offered at all. The rule matches the tool names alone, so it applies whichever manager detects them: today the github-actions manager reads the action's tool input as uses-with dependencies.",
       "matchDepNames": ["just", "lychee"],
       "minimumReleaseAge": "14 days",

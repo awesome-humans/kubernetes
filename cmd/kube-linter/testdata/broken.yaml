@@ -1,0 +1,10 @@
+# just lint-templates fails unless kube-linter rejects this Service, which selects no Pod.
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  selector:
+    app.kubernetes.io/name: nothing
+  ports:
+    - port: 80

@@ -15,8 +15,6 @@ Report what's stale. This skill never edits content. Version drift goes to `refr
 
 "This repository" in this skill means [awesome-humans/kubernetes](https://github.com/awesome-humans/kubernetes). Run the skill in a checkout, where each path in it, such as `opinions/` or `templates/`, is relative to the repository's root.
 
-Phase 6 of [PLAN.md](../../PLAN.md) adds the template checks. **Review by 2027-03-31.**
-
 ## Tolerances
 
 | Check                                                          | Tolerance                                                                                                                                                                                    |
@@ -83,7 +81,7 @@ Report each file with no inbound links as a pruning candidate. Nothing on the we
 
 - **Templates match the opinions.** If an opinion names a field, value, policy, or tool, and its template leaves it out, that's a finding. People copy `templates/`, so a gap ships the advice without the setting.
 - **Templates pass the strict dry run.** Run it on each template, as the default copy and as each house profile's, on every declared target, as [agents/writing-opinions.md](../../agents/writing-opinions.md) describes. If a template is a kustomization, build it with Kustomize first, and run the dry run on the result. Use a throwaway cluster of your own, never the current `kubectl` context. Without a throwaway cluster, report each template as "not verified", never as passing.
-  - No recipe or workflow does this until phase 6 of [PLAN.md](../../PLAN.md). **Review by 2027-03-31.**
+  - `just dry-run-templates` does all of this on its own API servers, for every supported version. It downloads them the first time.
 
 ## Steps
 

@@ -31,7 +31,7 @@ House opinions are a house profile's preferences, such as the maintainer's `simo
 
 - **Never present a house opinion as sourced.** If a vetted source later publishes the same guidance, a harvest can add the citation inside the block, and the marking stays. Moving the guidance into the sourced text is a separate, sourced change.
 - **House opinions need no source, but they need the same quality.** A manifest must pass the strict dry run on the declared `targets` and a throwaway cluster of your own, as [agents/writing-opinions.md](../../agents/writing-opinions.md) describes. The opinion must give one recommendation, even beside a sourced comparison of tools, because the profile's experience makes the choice. List any manifest you couldn't check in the pull request.
-  - No recipe or workflow checks a manifest until phase 6 of [PLAN.md](../../PLAN.md). **Review by 2027-03-31.**
+  - `just dry-run-templates` does this for `templates/`, including each profile's copy, on every supported version. No recipe checks a manifest in an opinion.
 - **Only a profile owner's opinions are written in directly.** Contributors propose opinions in a pull request, as the organisation's [opinion pull request template](https://github.com/awesome-humans/.github/blob/main/PULL_REQUEST_TEMPLATE/opinion.md) describes. Once a profile's owner accepts one, it becomes a house opinion in their profile, and the Woven table's Provenance column credits the contributor and the pull request.
 - **Harvest and refresh skills never remove or weaken a house block.** They update the sourced text around it.
 

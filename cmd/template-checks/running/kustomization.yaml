@@ -1,0 +1,20 @@
+# The Deployment template as just run-templates runs it. The template's image is a sample that
+# can't be pulled, so this swaps in Kubernetes' own test image, which serves HTTP on port 8080.
+# Everything else is the template's.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: web
+resources:
+  - ../../../templates/deployment
+images:
+  - name: registry.example.com/web
+    newName: registry.k8s.io/e2e-test-images/agnhost
+    newTag: 2.67.0@sha256:dfdb3dcb0e7e6194b4df12ba3cfdd2ac77ec6260e9f966546ecee7ec2ce0b068
+patches:
+  - target:
+      kind: Deployment
+      name: web
+    patch: |
+      - op: add
+        path: /spec/template/spec/containers/0/args
+        value: [netexec, --http-port=8080]

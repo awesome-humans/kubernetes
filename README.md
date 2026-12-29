@@ -46,7 +46,10 @@ A house opinion is a preference from experience, not from a vetted source. Each 
 ├── justfile                  ← every local and CI entry point: run just to list them
 ├── agents/                   ← on-demand agent instructions that AGENTS.md indexes
 ├── assets/diagrams/          ← generated SVG diagrams: rerun the recipe, never edit by hand
-├── cmd/checks/               ← this repository's own CI checks, one subcommand each
+├── cmd/
+│   ├── checks/               ← this repository's own CI checks, one subcommand each
+│   ├── kube-linter/          ← pins kube-linter, and holds its configuration
+│   └── template-checks/      ← the checks on templates/ that need Kubernetes' Go packages
 ├── opinions/                 ← the opinions, one topic per file
 │   └── security.md
 ├── research/                 ← saved research topics (staging: promote or discard)
@@ -103,13 +106,11 @@ A part that waits on an unvetted source stays on disk. It goes back through `res
 
 The [`Kubernetes release watch`](.github/workflows/kubernetes-release-watch.yml) workflow compares Kubernetes' own release data with the snapshot in [`.github/state/kubernetes-releases.json`](.github/state/kubernetes-releases.json) every day. The snapshot holds the latest stable minor version, and each supported one with its end-of-life date. When it changes, the workflow opens a pull request that updates only the snapshot. That pull request is the cue to run the [`refresh-kubernetes-versions`](skills/refresh-kubernetes-versions/SKILL.md) skill. A patch release doesn't open one, because opinions target a minor version.
 
-The [`Harvest reminder`](.github/workflows/harvest-reminder.yml) workflow opens a `Harvest due` issue, which is the cue to run the [`harvest-sources`](skills/harvest-sources/SKILL.md) skill.
-
-The `Harvest reminder` workflow runs only by hand until phase 6 of [PLAN.md](PLAN.md) schedules it monthly. **Review by 2027-03-31.**
+The [`Harvest reminder`](.github/workflows/harvest-reminder.yml) workflow opens a `Harvest due` issue on the 1st of each month, which is the cue to run the [`harvest-sources`](skills/harvest-sources/SKILL.md) skill.
 
 ## Repository scripts
 
-[`cmd/checks`](cmd/checks) holds the content checks as one Go command, with one subcommand each, and the [`justfile`](justfile) runs them. `just validate-skills` runs a separate Python tool. CI calls the same recipes, so a check runs the same way everywhere.
+[`cmd/checks`](cmd/checks) holds the content checks as one Go command, with one subcommand each, and the [`justfile`](justfile) runs them. `just validate-skills` runs a separate Python tool, and the template checks have Go modules of their own. CI calls the same recipes, so a check runs the same way everywhere.
 
 | Recipe                       | Checks                                                                                                                                                                                                                                                                                                                                                                                   |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -117,6 +118,10 @@ The `Harvest reminder` workflow runs only by hand until phase 6 of [PLAN.md](PLA
 | `just validate-metadata`     | Every resource under `opinions/`, `research/`, and `templates/` has `targets`, `last-reviewed`, and `sources`, with an ISO 8601 date and a sorted `sources` list                                                                                                                                                                                                                         |
 | `just validate-sources`      | Every source ID in `opinions/` and `templates/` is on the roster in [AWESOME-HUMANS.md](AWESOME-HUMANS.md) and is citable. Each `house:<profile>` ID has a house block or region of that profile, and every house opinion sits inside one. The roster tables and notes sections are sorted by ID, no ID appears twice, every notes section matches a row, and the Citable count is right |
 | `just validate-readme-index` | This README lists every opinion and skill, and lists nothing that doesn't exist. Scope is sorted by title, the layout tree by file name, and the skills table by skill name                                                                                                                                                                                                              |
+| `just validate-templates`    | Every kustomization under `templates/` builds and uses every file beside it. Every object decodes strictly, and every Pod meets the `restricted` Pod Security level, through Kubernetes' own Go packages                                                                                                                                                                                 |
+| `just lint-templates`        | kube-linter finds nothing in the built templates, with the checks in `cmd/kube-linter/config.yaml`                                                                                                                                                                                                                                                                                       |
+| `just dry-run-templates`     | Every built template passes a strict server-side dry run, in a namespace that enforces `restricted`, on each supported Kubernetes version. `just verify` leaves it out because it downloads an API server for each one                                                                                                                                                                   |
+| `just run-templates`         | The Deployment template runs on a temporary kind cluster, and its NetworkPolicy blocks other namespaces. It needs Docker, so CI runs it weekly and `just verify` leaves it out                                                                                                                                                                                                           |
 | `just check-diagrams`        | The SVG diagrams in `assets/diagrams/` match the code that draws them. It redraws them first, as `just export-diagrams` does                                                                                                                                                                                                                                                             |
 | `just build-site`            | Every page and link in the `/kubernetes/` section of awesome-humans.net resolves. It stages the pages in `<out>/kubernetes/`, `build/site/` by default, to the [staging contract](https://github.com/awesome-humans/website#staging-contract)                                                                                                                                            |
 | `just snapshot-releases`     | The release data from Kubernetes parses, and lists at least three supported minor versions in a row. It then rewrites `.github/state/kubernetes-releases.json`, and `just verify` leaves it out because it downloads the data                                                                                                                                                            |
@@ -124,7 +129,7 @@ The `Harvest reminder` workflow runs only by hand until phase 6 of [PLAN.md](PLA
 
 `just verify` runs every offline check CI runs, in one command. It fails until you commit any diagram it redraws. The link check is left out, because lychee is a separate binary and depends on third-party hosts. `just` with no arguments lists every recipe.
 
-Every recipe that runs `cmd/checks` exits 0 when clean, 1 for findings or a file it can't read or write, and 2 when it isn't run from the repository root.
+Every recipe that runs `cmd/checks` or `cmd/template-checks` exits 0 when clean, 1 for findings or a file it can't read or write, and 2 when it isn't run from the repository root.
 
 ## Acknowledgement
 
