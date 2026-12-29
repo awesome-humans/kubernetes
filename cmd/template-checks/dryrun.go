@@ -31,7 +31,8 @@ const (
 	// archive is at least two weeks old. Renovate doesn't bump this pin, because it can't tell how
 	// old an archive is.
 	envtestIndex = "https://raw.githubusercontent.com/kubernetes-sigs/controller-tools/" + envtestCommit + "/envtest-releases.yaml"
-	// 2026-12-21: adds 1.38.0.
+	// Adds 1.38.0, published 2026-12-21. Pinning it before it was two weeks old is a one-off
+	// exception, because the templates target 1.38.
 	envtestCommit = "003c7571533184de7dff0577f106ae6866de4388"
 
 	namespace = "templates"
