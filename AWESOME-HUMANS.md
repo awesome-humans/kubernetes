@@ -9,7 +9,7 @@ To propose a source, [suggest it for vetting](https://github.com/awesome-humans/
 Every awesome-humans ecosystem admits a source by the same rules, in [awesome-humans/website: Admission criteria](https://github.com/awesome-humans/website/blob/main/pages/conventions/admission-criteria.md). Read it before you vet a source or cite one. It defines the track record a source needs, the reserved `house:` prefix, the `**Discovery-only.**` and `**Corroborate.**` markings, and the references an opinion can link without vetting. This roster applies them this way:
 
 - **Independence:** `brian-grant`, `john-howard`, `kostis-kapelonis`, and `learnkube` each record a usage limit under [Source notes](#source-notes). `rory-mccune` records a conflict, where an opinion might recommend a product that their employer sells.
-- **Dormancy:** Only writing about Kubernetes counts. `colin-breck`, `matt-farina`, and `robert-melcher` still publish, but on other subjects, so they're on the watch list.
+- **Dormancy:** Only writing about Kubernetes counts. `christophe-tafani-dereeper`, `colin-breck`, `matt-farina`, and `robert-melcher` still publish, but on other subjects, so they're on the watch list.
 
 ### How the roster is organised
 
@@ -30,7 +30,7 @@ The table lists 10 sources: 7 people and 3 publications.
 | ------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----- |
 | `brian-grant`      | person      | [Brian Grant](https://medium.com/@bgrant0607)                                                                                            | Configuration as data, Kustomize, Helm, the Kubernetes resource model  | 2024  |
 | `denis-germain`    | person      | [Denis Germain: Zwindler's Reflection](https://blog.zwindler.fr/en/)                                                                     | Running clusters: admission policy, Cilium and Flannel, upgrades       | 2017  |
-| `john-howard`      | person      | [John Howard: howardjohn's blog](https://blog.howardjohn.info/)                                                                          | NetworkPolicy, Gateway API, mTLS, Helm chart techniques                | 2021  |
+| `john-howard`      | person      | [John Howard: howardjohn's blog](https://blog.howardjohn.info/)                                                                          | NetworkPolicy, Gateway API, mTLS, Helm techniques, workload identity   | 2021  |
 | `kostis-kapelonis` | person      | [Kostis Kapelonis: posts on the Octopus blog](https://octopus.com/blog/authors/kostis-kapelonis/1/)                                      | GitOps, Argo CD, promotion between environments, manifest previews     | 2020  |
 | `kubernetes-blog`  | publication | [Kubernetes Blog](https://kubernetes.io/blog/)                                                                                           | Release features, removals, and design explained by contributors       | 2015  |
 | `kubernetes-docs`  | publication | [Kubernetes documentation](https://kubernetes.io/docs/)                                                                                  | Official documentation: concepts, tasks, API reference, good practices | 2016  |
@@ -43,12 +43,13 @@ The table lists 10 sources: 7 people and 3 publications.
 
 A watch-list source is never cited. `just validate-sources` rejects a watch-list ID in any `sources:` list, however good the back catalogue. Use these sources for discovery and cross-checking: follow a claim you find here to a citable source, and cite that. `vet-source` re-evaluates them when a blocker might have cleared.
 
-| id               | Kind   | Source                                                      | Focus                                                | Since |
-| ---------------- | ------ | ----------------------------------------------------------- | ---------------------------------------------------- | ----- |
-| `colin-breck`    | person | [Colin Breck](https://blog.colinbreck.com/)                 | Liveness, readiness, and startup probes              | 2018  |
-| `matt-farina`    | person | [Matt Farina: Code Engineered](https://codeengineered.com/) | Helm, from a maintainer                              | 2016  |
-| `robert-melcher` | person | [Robert Melcher: merox](https://merox.dev/blog/)            | Backup and restore: Longhorn volumes, offsite copies | 2024  |
-| `yurii-rochniak` | person | [Yurii Rochniak: YR's Blog](https://grem1.in/)              | Testing Helm charts in CI                            | 2019  |
+| id                           | Kind   | Source                                                                                                                             | Focus                                                  | Since |
+| ---------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----- |
+| `christophe-tafani-dereeper` | person | [Christophe Tafani-Dereeper](https://christophetd.fr/), with posts on [Datadog Security Labs](https://securitylabs.datadoghq.com/) | Cloud identities for Pods, attacks on managed clusters | 2020  |
+| `colin-breck`                | person | [Colin Breck](https://blog.colinbreck.com/)                                                                                        | Liveness, readiness, and startup probes                | 2018  |
+| `matt-farina`                | person | [Matt Farina: Code Engineered](https://codeengineered.com/)                                                                        | Helm, from a maintainer                                | 2016  |
+| `robert-melcher`             | person | [Robert Melcher: merox](https://merox.dev/blog/)                                                                                   | Backup and restore: Longhorn volumes, offsite copies   | 2024  |
+| `yurii-rochniak`             | person | [Yurii Rochniak: YR's Blog](https://grem1.in/)                                                                                     | Testing Helm charts in CI                              | 2019  |
 
 ## Named references
 
@@ -99,6 +100,23 @@ Citable on how Kubernetes configuration works, with a vendor limit: Brian Grant'
   Never cite it on adopting ConfigHub, or alone on choosing against Helm or Kustomize.
   ITNEXT refuses automated fetches, so check a quote against the [Medium feed](https://medium.com/feed/@bgrant0607), which holds the latest ten posts.
 
+### `christophe-tafani-dereeper`: Watch list
+
+Dormant on Kubernetes: the latest post about it is from [2025-03-25](https://securitylabs.datadoghq.com/articles/ingress-nightmare-vulnerabilities-overview-and-remediation/).
+
+- **Dormancy:** Kubernetes posts since [2020-03-30](https://blog.christophetd.fr/using-k3s-for-command-and-control-on-compromised-linux-hosts/), and a last update to one on 2025-06-18.
+  The writer is active, with a post from 2026-12-04, but on supply-chain attacks, cloud security, and cryptography.
+  A [2026-03-24 post](https://securitylabs.datadoghq.com/articles/litellm-compromised-pypi-teampcp-supply-chain-campaign/) mentions Kubernetes only as one target of a compromised Python package.
+- **Depth:** ["Attacking and securing cloud identities in managed Kubernetes part 1"](https://securitylabs.datadoghq.com/articles/amazon-eks-attacking-securing-cloud-identities/) follows a stolen node credential to a Pod's AWS role, and recommends workload identity over long-lived keys.
+  ["Stop worrying about 'allowPrivilegeEscalation'"](https://blog.christophetd.fr/stop-worrying-about-allowprivilegeescalation/) tests what the setting blocks, down to the kernel flag.
+- **Accuracy:** The cloud identities post lists its updates with dates, including a corrected diagram.
+- **Independence:** Works at Datadog, as `rory-mccune` does, and Rory McCune reviewed both posts under Depth, so neither source is independent of the other.
+- **Conflict of interest:** Datadog sells security monitoring, and the 2025-03-25 post has a section on its products.
+- **Use:** For how an attacker moves between a Pod and a cloud account.
+  Cite `rory-mccune` on attacks, or `john-howard` on choosing workload identity.
+- **Re-evaluate:** On a new Kubernetes post.
+  If the source is admitted, never cite it alone on adopting a Datadog product.
+
 ### `colin-breck`: Watch list
 
 Dormant on Kubernetes: four posts on probes, the last from 2020-11-01.
@@ -123,13 +141,16 @@ Citable on running clusters, from a platform engineer who writes up their own in
 
 ### `john-howard`: Citable
 
-Citable on Kubernetes networking and on Helm technique, with a limit on service meshes and gateways.
+Citable on Kubernetes networking, on Helm technique, and on choosing workload identity over a stored key, with a limit on service meshes and gateways.
 
 - **Longevity:** Posts since 2021-03-06, and steadily since [2022-12-19](https://blog.howardjohn.info/posts/operators/), with the latest from 2026-12-02.
 - **Depth:** ["NetworkPolicy: the wrong solution to the right problem"](https://blog.howardjohn.info/posts/netpol-api/) shows how a policy written for Pods is enforced on IP addresses, and when that goes wrong.
   ["Advanced Helm Techniques"](https://blog.howardjohn.info/posts/advanced-helm/) works through merging profiles and values.
+  ["Keyless LLM access with Agentgateway"](https://blog.howardjohn.info/posts/keyless-llm-gateway/) replaces a gateway's long-lived provider keys with workload identity, using projected service account tokens on Kubernetes.
 - **Independence:** Works at Solo.io, which sells service mesh and gateway products, on Istio and Agentgateway.
-- **Cite:** For how networking and charts work.
+  The post on LLM access is about Agentgateway, the employer's gateway, and part of its setup needs the paid edition.
+- **Cite:** For how networking and charts work, and for choosing workload identity over a stored, long-lived key.
+  The post on LLM access supports only the choice of identity over a stored key, not the choice of a gateway.
   Never cite it on adopting a service mesh, Istio, or Agentgateway, or alone against NetworkPolicy.
 
 ### `kostis-kapelonis`: Citable
@@ -253,6 +274,8 @@ Blocked on longevity: about one Kubernetes post a year since 2019, with three ga
 <!-- prettier-ignore -->
 | Date | Decision | Detail |
 | --- | --- | --- |
+| 2026-12-29 | Watch-listed `christophe-tafani-dereeper` | The latest post about Kubernetes is from 2025-03-25, over a year ago. The writer still publishes, but on other subjects |
+| 2026-12-29 | Widened `john-howard` to cover choosing workload identity over a stored, long-lived key | A post from 2026-12-02 makes that choice, and gives the Kubernetes setup. The limits on service meshes, Istio, Agentgateway, and NetworkPolicy stay |
 | 2026-12-27 | Admitted the first 10 sources | All 10 have at least two years of writing, with posts in 2026. `robert-wimmer` is marked `**Corroborate.**`, because its depth is thin |
 | 2026-12-27 | Watch-listed `colin-breck`, `matt-farina`, `robert-melcher`, and `yurii-rochniak` | The first three have written nothing on Kubernetes for over a year. The fourth has three gaps of over a year |
 | 2026-12-27 | Named two repositories as references (no roster change) | `kubernetes/enhancements` and `kubernetes/kubernetes` can support a reference fact, or corroborate a roster-sourced claim. `kubernetes/website` stays part of `kubernetes-docs` and `kubernetes-blog` |
