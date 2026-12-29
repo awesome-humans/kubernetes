@@ -62,7 +62,7 @@ jobs:
 
       # Runs without a change too, so it can close a pull request that main has caught up with.
       - name: Open, update, or close the trigger pull request
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           branch: automation/kubernetes-release-watch
           delete-branch: true
