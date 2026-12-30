@@ -45,28 +45,28 @@ Add another candidate only when it fills a gap or replaces one.
 
 ## Phases
 
-1. **Scaffold.** This pull request: the prose checks, the agent instructions, and this plan. Afterwards, require `attribution / check`, `format-and-lint`, and `links` in the `protect-main` ruleset.
-2. **Go checks.** Port them from `rust`'s `xtask/`, in two pull requests. They passed while `opinions/`, `templates/`, and `skills/` didn't exist, until phase 6.
+1. **Scaffold.** The prose checks, the agent instructions, and this plan: done in [#1](https://github.com/awesome-humans/kubernetes/pull/1). The `protect-main` ruleset requires its checks.
+2. **Go checks.** Port them from `rust`'s `xtask/`, in two pull requests. They passed while `opinions/`, `templates/`, and `skills/` didn't exist, and phase 6 ended that.
    - **The validators:** `validate-metadata`, `validate-sources`, and `validate-readme-index`, with their documentation. Done in [#3](https://github.com/awesome-humans/kubernetes/pull/3).
    - **The diagrams and `build-site`:** done in [#4](https://github.com/awesome-humans/kubernetes/pull/4). It restores the README's diagrams, `agents/site.md`, the diagram rule in `agents/maintaining.md`, and the diagrams and site build in `REVIEW.md`.
 
-   `validate-template-order` and `build-templates` aren't ported, because they check TOML and Cargo files. Phase 6's template checks replace them.
+   `validate-template-order` and `build-templates` aren't ported, because they check TOML and Cargo files. Phase 6's template checks replaced them.
 
-3. **Roster.** This pull request: add [AWESOME-HUMANS.md](AWESOME-HUMANS.md), vet each candidate, and name the references. Check every other ecosystem's Opted out section before admitting anyone.
+3. **Roster.** Add [AWESOME-HUMANS.md](AWESOME-HUMANS.md), vet each candidate, and name the references: done in [#5](https://github.com/awesome-humans/kubernetes/pull/5). Check every other ecosystem's Opted out section before admitting anyone.
 4. **Skills.** Copy and adapt them, and allow a comparison in each rule that asks for one recommendation. Record the differences with `just skills-drift --update` in `website`.
    - **The seven maintenance skills and the skills check:** done in [#7](https://github.com/awesome-humans/kubernetes/pull/7).
    - **The release watch and the harvest reminder:** done in [#6](https://github.com/awesome-humans/kubernetes/pull/6).
    - **The version refresh skill, `follow-opinions`, `research-topic`, and `review-project`:** done in [#9](https://github.com/awesome-humans/kubernetes/pull/9).
-5. **Join the site as `soon`.** While the status is `soon`, only a preview of a pull request here builds the pages.
+5. **Join the site as `soon`.** While the status was `soon`, only a preview of a pull request here built the pages.
    - **The registration:** done in [website#277](https://github.com/awesome-humans/website/pull/277).
-   - **The preview and dispatch workflows:** this pull request.
+   - **The preview and dispatch workflows:** done in [#10](https://github.com/awesome-humans/kubernetes/pull/10).
 6. **First opinion.** Research and resolve Security, with one Deployment template.
-   - **The opinion and the template:** done, except for the comparison of external secret stores that [research/security.md](research/security.md) holds.
-   - **The checks:** done. They fail on a missing directory again, and [agents/checks.md](agents/checks.md#template-checks) describes the new template checks.
+   - **The opinion and the template:** done in [#15](https://github.com/awesome-humans/kubernetes/pull/15), except for the comparison of external secret stores that [research/security.md](research/security.md) holds.
+   - **The checks:** done in [#16](https://github.com/awesome-humans/kubernetes/pull/16). They fail on a missing directory again, and [agents/checks.md](agents/checks.md#template-checks) describes the new template checks.
    - **The harvest reminder:** done. It runs monthly.
-   - **Go live:** in `website`, set the status to `live`, list the three project skills in `ecosystems.toml`, and follow the go-live steps in [its README](https://github.com/awesome-humans/website#ecosystems).
-   - **The skill links:** once the live site has the pages, link `llms.txt` in the three project skills, and the research index in `research-topic` if a topic is saved. The skills name both in backticks until then. Cut the notes there on where to read a file until the site has it.
-7. **The other five app topics,** at most two open at a time. Configuration compares Helm and Kustomize, says when each one fits if a citable source supports it, and decides whether a chart template follows.
+   - **Go live:** done in [website#284](https://github.com/awesome-humans/website/pull/284). It set the status to `live`, and published the three project skills.
+   - **The skill links:** done in [#18](https://github.com/awesome-humans/kubernetes/pull/18). The three project skills link `llms.txt`, and `research-topic` gives the research index's address in backticks, because the site has no such page when no topic is saved.
+7. **Next: the other five app topics,** at most two open at a time. Configuration compares Helm and Kustomize, says when each one fits if a citable source supports it, and decides whether a chart template follows.
 8. **The cluster topics.** Check their sources again, then write them, starting with upgrades.
    - **External secret stores:** compare the tools that connect one to a cluster, from the comparison that [research/security.md](research/security.md#external-secret-stores) holds.
 9. **Hold the checks to their style guides,** and delete this plan once the last topic is resolved.

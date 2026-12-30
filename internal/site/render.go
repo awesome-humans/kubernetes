@@ -222,7 +222,7 @@ func (s *site) renderSkills() {
 		return
 	}
 	var index strings.Builder
-	fmt.Fprintf(&index, "# Skills\n\nAgent skills that apply the opinions in a project, check a project against them, and keep them current. They follow the [Agent Skills specification](https://agentskills.io/specification), so any compliant agent can run them. To run one, clone the repository and ask your agent to run the skill by name. If your agent only discovers skills in a directory of its own, see [AGENTS.md: Skills](%s#skills).\n\n", github(repo.AgentInstructions, false))
+	fmt.Fprintf(&index, "# Skills\n\nAgent skills that apply the opinions in a project, check a project against them, and keep them current. They follow the [Agent Skills specification](https://agentskills.io/specification), so any compliant agent can run them. To use `follow-opinions`, `research-topic`, or `review-project` in your own project, install them, as [Usage](../index.md#usage) shows. To run one of the others, clone the repository and ask your agent for the skill by name. If your agent only discovers skills in a directory of its own, see [AGENTS.md: Skills](%s#skills).\n\n", github(repo.AgentInstructions, false))
 	index.WriteString("`follow-opinions` applies the opinions while your agent writes manifests in your own project, `review-project` checks that project, and `research-topic` answers a Kubernetes question from the opinions and their sources. The others maintain this repository.\n\n| Skill | Purpose |\n| --- | --- |\n")
 	for _, skill := range s.skills {
 		fmt.Fprintf(&index, "| [`%[1]s`](%[1]s.md) | %[2]s |\n", skill.title, skill.summary)

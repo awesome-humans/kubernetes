@@ -1,7 +1,7 @@
 # Site
 
-- **The pages are generated.** `just build-site` builds the `/kubernetes/` pages of awesome-humans.net from `README.md` (up to Repository layout), `opinions/`, `research/`, `templates/`, `skills/`, `AWESOME-HUMANS.md`, and `HOUSE-OPINIONS.md`. Edit those files, never a staged page.
-- **It stages only `<out>/kubernetes/`,** as the [awesome-humans/website staging contract](https://github.com/awesome-humans/website#staging-contract) defines, with `nav.json`, `sources.json` exported from the roster, and this ecosystem's own `llms.txt`. The website repository adds the pages that every ecosystem shares, and builds and deploys the site.
+- **The pages are generated.** `just build-site` builds the [`/kubernetes/` pages of awesome-humans.net](https://awesome-humans.net/kubernetes/) from `README.md` (up to Repository layout), `opinions/`, `research/`, `templates/`, `skills/`, `AWESOME-HUMANS.md`, and `HOUSE-OPINIONS.md`. Edit those files, never a staged page.
+- **It stages only `<out>/kubernetes/`,** as the [awesome-humans/website staging contract](https://github.com/awesome-humans/website#staging-contract) defines, with `nav.json`, `sources.json` exported from the roster, and this ecosystem's own [`llms.txt`](https://awesome-humans.net/kubernetes/llms.txt). The website repository adds the pages that every ecosystem shares, and builds and deploys the site.
 - **A failed run changes nothing.** `build-site` renders every page first, and writes only when it has no findings, through a temporary directory beside `<out>/kubernetes/`.
 - **An empty directory gets no page.** Its navigation section and its links in `llms.txt` are left out too. A missing one fails the run.
 - **House opinions stay in the pages as house blocks,** and the site shows a profile's only to a reader who chooses it in the header.
@@ -14,5 +14,3 @@
 - **Two workflows hand the site to `awesome-humans/website`.** Both run only in the awesome-humans organisation, so a private copy of this repository skips them.
   - **`Site preview`** calls its reusable `build.yml` and `deploy.yml` with the pull request's head commit, for a full-site preview at `pr-kubernetes-<number>`. Its build fails a pull request on any link or anchor the site can't resolve.
   - **`Site dispatch`** tells `website` to rebuild and deploy awesome-humans.net when `main` changes, through its reusable `dispatch.yml`. The same dispatch runs `website`'s `Skills drift` check.
-
-`website` lists Kubernetes as `soon` until phase 6 of [PLAN.md](../PLAN.md). Until then, only a preview has the `/kubernetes/` pages, `llms.txt`, and the raw copies, and a rebuild of the live site leaves them out. **Review by 2027-03-31.**
