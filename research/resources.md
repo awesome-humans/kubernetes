@@ -18,17 +18,19 @@ In order of importance:
 3. [Leave out `limits.cpu`](#cpu-limit), except for the cases listed there.
 4. [Pass the numbers to the runtime](#language-runtimes), because some runtimes read only the limits, and some read neither.
 5. [Scale horizontally on a metric that follows the load](#horizontal-autoscaling), and let the HPA own the replica count.
-6. [Bound the disk that the app writes to](#ephemeral-storage).
-7. [Use the Vertical Pod Autoscaler (VPA) for recommendations](#vertical-autoscaling-and-resizing) where the cluster has it.
+6. [Use the Vertical Pod Autoscaler (VPA) for recommendations](#vertical-autoscaling-and-resizing) where the cluster has it. This one is unsupported.
+
+[Limits on ephemeral storage](#ephemeral-storage) wait for a second source, so they aren't in the list.
 
 No source ranks these, so the order is a judgement that rests on this topic's own reading. Items 1 and 2 matter most, because getting them wrong can stop the app. A wrong value in item 3 slows it down.
 
 **What was tested:** each result marked "tested" comes from real API servers for 1.35.0, 1.36.2, 1.37.0, and 1.38.0, on 2026-12-30. An API server runs no Pods, so anything a scheduler, a kubelet, a kernel, or an autoscaler does is "untested". [Dry-run results](#dry-run-results) has the details.
 
-**Two limits on `learnkube` matter here.** Both come from [its roster note](../AWESOME-HUMANS.md#learnkube-citable):
+**How this topic uses `learnkube`.** The maintainer settled this rule on 2026-12-30, and a separate pull request adds it to [the roster note](../AWESOME-HUMANS.md#learnkube-citable):
 
-- It's citable only "For how something works", so a recommendation that only `learnkube` makes is marked unsupported.
-- Its main article on this topic, [LearnKube: Setting the right requests and limits in Kubernetes](https://learnkube.com/setting-cpu-memory-limits-requests), now calls itself "the first chapter of The Technical Guide to Kubernetes Rightsizing". [CloudBolt sponsors that guide](https://learnkube.com/kubernetes-rightsizing), and the note forbids citing a sponsored article or series. The note also names the same article as evidence of depth. This topic rests nothing on it until the maintainer decides.
+- It's citable for how something works, after a check against `kubernetes-docs`.
+- Its [production readiness checklist](https://learnkube.com/production-best-practices) can also support a recommendation that another citable source makes, but never alone. `kubernetes-docs` and `kubernetes-blog` count as one other source.
+- Its article on setting requests and limits is now part of a sponsored guide, so this topic doesn't cite it.
 
 ## Requests
 
@@ -43,10 +45,12 @@ No source ranks these, so the order is a judgement that rests on this topic's ow
 
 All four rows are `kubernetes-docs`, and all four are untested here.
 
+Two citable sources recommend it. `kubernetes-docs` says that "it's important to set Pod resource requests correctly" when nodes scale automatically ([Kubernetes: Node Autoscaling](https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/#vertical-workload-autoscaling)). `learnkube`'s checklist says that "every container should have CPU and memory requests, as well as a memory limit".
+
 **Choose the numbers from measurements under representative load, and look at the range, not the average.** `kostis-kapelonis` says that "simply looking at the average memory and CPU usage of an application is not enough", and to examine it "under extreme conditions" ([Kostis Kapelonis: Kubernetes Deployment Anti-patterns, part 2](https://octopus.com/blog/kubernetes-antipatterns-2), 2025-03-13). `learnkube` agrees, and gives a method: deploy a guess, run a representative load for a few days, then update the manifest ([LearnKube: Kubernetes production readiness checklist](https://learnkube.com/production-best-practices), 2026-05-06).
 
 - **Memory:** request more than the highest use you measured, including startup. The checklist's example averages 200 MiB and spikes to 500 MiB, and "needs a 500 MiB request".
-- **CPU:** request what one replica uses at the busiest load you want it to handle. The same checklist sizes CPU for the peak too. An older `learnkube` article instead suggests that a web app's requests "match actual average usage", to pack nodes tightly ([LearnKube: Kubernetes Autoscaling Strategies](https://learnkube.com/kubernetes-autoscaling-strategies), 2021-06). The choice between them is unsupported, because only `learnkube` makes it.
+- **CPU:** request what one replica uses at the busiest load you want it to handle. The checklist says to set it "for the peak, not the average", and `kostis-kapelonis` supports that by asking how the app behaves under bursts.
 
 **Don't size CPU from utilisation alone.** `kubernetes-blog` ran the same workload two ways. Both showed 2001m in `kubectl top`, and CPU pressure was 0.33% in one and 99.63% in the other ([Kubernetes Blog: Beyond CPU Utilization](https://kubernetes.io/blog/2026/12/01/using-psi-to-diagnose-kubernetes-resource-contention/), 2026-12-01). Compare CPU pressure, `container_pressure_cpu_waiting_seconds_total`, with the app's own baseline. The metric is stable from 1.36, and beta and on by default in 1.35 ([KEP-4205](https://www.kubernetes.dev/resources/keps/4205/)). Reading it can need the cluster operator's monitoring.
 
@@ -71,7 +75,7 @@ Yes. [opinions/security.md](../opinions/security.md#memory-limit) gives the same
 | Equal values suit an app with heavy disk I/O   | `kubernetes-docs`, as a workaround for page cache that counts as used memory ([Kubernetes: Node-pressure Eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#active-file-memory-is-not-considered-as-available-memory)) |
 | Equal values, or a small fixed margin          | `kubernetes-blog`, in a guest post from Grafana Labs, for predictable behaviour ([Kubernetes Blog: The Case for Kubernetes Resource Limits](https://kubernetes.io/blog/2023/11/16/the-case-for-kubernetes-resource-limits/), 2023-11-16)                      |
 | A limit above the request allows useful bursts | `kubernetes-docs`, in a task page ([Kubernetes: Assign Memory Resources to Containers and Pods](https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/#motivation-for-memory-requests-and-limits))                                  |
-| Equal for a database, a gap for a web app      | `learnkube`, in the 2021 article above, to use nodes efficiently                                                                                                                                                                                              |
+| Equal for a database, a gap for a web app      | `learnkube`, in [an article from 2021](https://learnkube.com/kubernetes-autoscaling-strategies), to use nodes efficiently. It isn't the checklist, so it can't support a recommendation                                                                       |
 
 So `kubernetes-docs` disagrees with itself. The task page explains what a gap allows, and the checklist says what it risks. A gap is right when the operator overcommits memory on purpose, and the app tolerates eviction, such as a batch job that can restart. That exception is unsupported as a recommendation.
 
@@ -89,7 +93,7 @@ The checklist also allows a limit "inferior to the request". The API refuses tha
 
 - `kubernetes-docs` asks for a memory limit on workloads, and says only that a "CPU limit might be set on sensitive workloads". It warns that CPU limits "will throttle usage and thus can have unintended effects on auto-scaling features or efficiency" ([Kubernetes: Security Checklist](https://kubernetes.io/docs/concepts/security/security-checklist/#pod-security)).
 - `kubernetes-blog` measured it. Under a 500m limit, a Pod was throttled and node CPU pressure averaged 75.23%, while three quarters of the node's CPU was idle ([Kubernetes Blog: Beyond CPU Utilization](https://kubernetes.io/blog/2026/12/01/using-psi-to-diagnose-kubernetes-resource-contention/), 2026-12-01).
-- `learnkube`'s checklist asks for CPU and memory requests and a memory limit on every container, and leaves the CPU limit to "your workload and cluster setup".
+- `learnkube`'s checklist asks for a memory limit on every container, and leaves the CPU limit to "your workload and cluster setup". That supports `kubernetes-docs` in making it optional.
 - **Unvetted:** A 2025 paper argues for "eschewing CPU-limits completely from latency-sensitive applications", and keeps them for background jobs ([Shetty and others: CPU-Limits kill Performance](https://arxiv.org/abs/2510.10747), 2025-10-12). Natan Yellin says "Do not use CPU limits", and to set requests instead ([Robusta: For the Love of God, Stop Using CPU Limits on Kubernetes](https://home.robusta.dev/blog/stop-using-cpu-limits), 2022-08-24). Robusta sells Kubernetes tools.
 
 **The case for a CPU limit:**
@@ -99,20 +103,22 @@ The checklist also allows a limit "inferior to the request". The API refuses tha
 
 **Weighing them:** The starvation argument is weak once every container has a CPU request, because the request sets each one's share. The predictability argument holds, and it's a trade: steadier latency for wasted idle CPU. An app that serves requests usually gains more from the idle CPU. That weighing is this topic's judgement.
 
+**The maintainer settled on leaving the limit out,** on 2026-12-30. The opinion has to say that `kostis-kapelonis` disagrees, and keep the exceptions below.
+
 ### When to set one
 
-| Case                                                                                                                               | Value                                                                                               | Support                                                                                                                                  |
-| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| The app needs the same performance on every node, or you're benchmarking one replica                                               | Equal to the request                                                                                | `kubernetes-blog`, 2023-11-16                                                                                                            |
-| The app needs exclusive CPUs, and the operator turned on the static CPU policy                                                     | Equal to the request, in whole CPUs                                                                 | `kubernetes-docs` ([Kubernetes: Pod Quality of Service Classes](https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/#guaranteed)) |
-| A ResourceQuota on `limits.cpu` refuses the Pod without one                                                                        | At least the request, and low enough that [every Pod fits the quota](#limitrange-and-resourcequota) | Tested. The value is unsupported                                                                                                         |
-| The runtime sizes its threads from the limit, the nodes have many more CPUs than the app needs, and you can't set the thread count | Whole CPUs, above the request                                                                       | Reference only, so unsupported as a choice ([Go: Container-aware GOMAXPROCS](https://go.dev/blog/container-aware-gomaxprocs))            |
+| Case                                                                                                                               | Value                                                                                                                                                        | Support                                                                                                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The app needs the same performance on every node, or you're benchmarking one replica                                               | Equal to the request                                                                                                                                         | `kubernetes-blog`, 2023-11-16                                                                                                                                                                                                     |
+| The app needs exclusive CPUs, and the operator turned on the static CPU policy                                                     | Whole CPUs, equal to the request. Every other container in the Pod, init containers and sidecars too, also needs CPU and memory limits equal to its requests | `kubernetes-docs` ([Kubernetes: Control CPU Management Policies on the Node](https://kubernetes.io/docs/tasks/administer-cluster/cpu-management-policies/#static-policy-configuration)). The class is tested, and the CPUs aren't |
+| A ResourceQuota on `limits.cpu` refuses the Pod without one                                                                        | At least the request, and low enough that [the app's extra Pods fit the free quota](#limitrange-and-resourcequota)                                           | Tested. The value is unsupported                                                                                                                                                                                                  |
+| The runtime sizes its threads from the limit, the nodes have many more CPUs than the app needs, and you can't set the thread count | Whole CPUs, above the request                                                                                                                                | Reference only, so unsupported as a choice ([Go: Container-aware GOMAXPROCS](https://go.dev/blog/container-aware-gomaxprocs))                                                                                                     |
 
 **If you keep a limit, watch `container_cpu_cfs_throttled_periods_total`.** Average CPU use can look low while the container is throttled, as the 500m test above shows.
 
 ## Quality of service, eviction, and priority
 
-**Don't choose a quality of service (QoS) class as a goal. Set the requests and the memory limit, and accept the class that follows.** This topic's settings give `Burstable` (tested), because `Guaranteed` also needs a CPU limit equal to the CPU request.
+**Don't choose a quality of service (QoS) class as a goal. Set the requests and the memory limit, and accept the class that follows.** This topic's settings give `Burstable` (tested), because `Guaranteed` also needs a CPU limit equal to the CPU request, on every container. One sidecar or init container without a CPU limit makes the whole Pod `Burstable` (tested).
 
 That costs less than it sounds. The kubelet "does not use the pod's QoS class to determine the eviction order" ([Kubernetes: Node-pressure Eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#pod-selection-for-kubelet-eviction), `kubernetes-docs`). It ranks Pods by these, in order:
 
@@ -162,7 +168,7 @@ resources:
 
 ## Ephemeral storage
 
-**Set `sizeLimit` on every `emptyDir` volume, and `ephemeral-storage` requests and limits on a container that writes a meaningful amount to disk.** `learnkube`'s checklist recommends both, and no other source on the roster does, so the recommendation is unsupported. The mechanics are `kubernetes-docs` ([Kubernetes: Local ephemeral storage](https://kubernetes.io/docs/concepts/storage/ephemeral-storage/)):
+**Don't make this an opinion yet.** `learnkube`'s checklist recommends `sizeLimit` on an `emptyDir` volume, and `ephemeral-storage` requests and limits on a container that writes a meaningful amount to disk. No other citable source recommends either, so both are unsupported, and both stay out of the template. The mechanics are `kubernetes-docs` ([Kubernetes: Local ephemeral storage](https://kubernetes.io/docs/concepts/storage/ephemeral-storage/)):
 
 - **What counts:** the container's writable layer, its logs, and every `emptyDir` that isn't in memory. A read-only root filesystem leaves the logs and the volumes.
 - **At the limit:** the kubelet evicts the whole Pod. It doesn't only restart the container.
@@ -207,17 +213,11 @@ How many replicas an app needs at least belongs to the Workloads topic. Adding n
 - **Startup CPU can cause extra scaling.** Make the readiness probe pass only after the spike ([Kubernetes: Horizontal Pod Autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#pod-readiness-good-practices)). The Workloads topic covers probes.
 - **The cluster has to serve the metric.** CPU and memory need [Metrics Server](https://github.com/kubernetes-sigs/metrics-server) or something like it. Any other metric needs an adapter that the operator installs.
 
-**For queues and events, two vetted sources point to KEDA.** `learnkube` says it "usually works better than plain HPA" for them, and `denis-germain` suggests it over Prometheus Adapter, in the posts above. The operator has to install it. These are the projects' own facts, read on 2026-12-30:
-
-| Point                       | [KEDA](https://keda.sh/docs/latest/) 2.21.2                                                                | [Prometheus Adapter](https://github.com/kubernetes-sigs/prometheus-adapter) 0.12.0       |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| What the app's owner writes | A `ScaledObject`, and [never a second HPA](https://keda.sh/docs/latest/reference/faq/) for the same app    | An HPA                                                                                   |
-| Kubernetes versions tested  | [1.34 to 1.36](https://keda.sh/docs/latest/operate/cluster/#kubernetes-compatibility), so not 1.37 or 1.38 | Not checked                                                                              |
-| Latest release              | [2026-12-16](https://github.com/kedacore/keda/releases/tag/v2.21.2)                                        | [2024-05-17](https://github.com/kubernetes-sigs/prometheus-adapter/releases/tag/v0.12.0) |
+**For queues and events, consider [KEDA](https://keda.sh/docs/latest/), if the operator has installed it.** `denis-germain` recommends a look at it in the post above, and `learnkube`'s checklist says it "usually works better than plain HPA" for them. It creates the HPA itself, so [never add a second one](https://keda.sh/docs/latest/reference/faq/) for the same app. KEDA 2.21 is [tested on 1.34 to 1.36](https://keda.sh/docs/latest/operate/cluster/#kubernetes-compatibility), so not on 1.37 or 1.38. Installing it belongs to a cluster topic.
 
 ### Stabilisation
 
-**Keep the defaults until you've seen a problem.** An HPA scales up at once, and scales down to the highest count that it recommended in the last 300 seconds ([Kubernetes: Horizontal Pod Autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#default-behavior)). `learnkube`'s checklist recommends writing the scale-down settings out. That adds nothing unless the operator changed the default, because the window can be set for the whole cluster.
+**Keep the defaults until you've seen a problem.** No source recommends that, so it's unsupported, and it's this topic's judgement. An HPA scales up at once, and scales down to the highest count that it recommended in the last 300 seconds ([Kubernetes: Horizontal Pod Autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#default-behavior)). `learnkube`'s checklist recommends writing the scale-down settings out, and no other source does. That adds nothing unless the operator changed the default, because the window can be set for the whole cluster.
 
 - **If replicas come and go,** raise `behavior.scaleDown.stabilizationWindowSeconds`.
 - **If a scale-down removes too many at once,** add a `scaleDown` policy, because the default policy can remove every replica above the minimum in 15 seconds.
@@ -259,7 +259,7 @@ The last row does nothing by default, even where it's on. The operator has to co
 
 ### Vertical Pod Autoscaler
 
-**Where the operator has installed the VPA, run it with `updateMode: "Off"`, and copy its recommendations into the manifest after a review.** The VPA isn't part of Kubernetes ([Kubernetes: Vertical Pod Autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/)). `learnkube`'s checklist lists this mode as one source of usage data, and `kostis-kapelonis` suggests automating the values only "once you gain confidence" in the app. Neither recommends `Off` outright, so the choice is unsupported.
+**Where the operator has installed the VPA, run it with `updateMode: "Off"`, and copy its recommendations into the manifest after a review.** The VPA isn't part of Kubernetes ([Kubernetes: Vertical Pod Autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/)). `learnkube`'s checklist lists this mode as one source of usage data, and `kostis-kapelonis` suggests automating the values only "once you gain confidence" in the app. Neither recommends `Off` outright, so the choice stays unsupported.
 
 ```yaml
 apiVersion: autoscaling.k8s.io/v1
@@ -301,9 +301,10 @@ It's stable only in 1.38, so don't depend on it while you support an older versi
 
 - **A LimitRange can add the CPU limit that you left out.** With a default CPU limit of 500m, a Pod with only a 250m request got the 500m limit. A Pod that requested 700m was refused (tested). To avoid the default, set a CPU limit of your own, or ask the operator to remove it.
 - **A ResourceQuota on `limits.cpu` refuses a Pod without a CPU limit** (tested). A quota on `requests.cpu` doesn't have that effect, so ask the operator for that one instead. That request is this topic's suggestion.
-- **To choose a CPU limit under that quota, start from the request.** The API refuses a limit below it. Add up the limits of every container in one Pod, and multiply by the most Pods the app can have: `maxReplicas`, plus a rollout's extra Pods. The total has to fit the free quota, with room for other apps. If it doesn't fit even with each limit equal to its request, lower `maxReplicas` or ask the operator for a larger quota. Don't cut a request below what you measured. This method is unsupported, because it's this topic's arithmetic.
+- **Under that quota, set a CPU limit of at least the request, and check that the app's extra Pods fit the free quota.** Pods already running with that limit are in the quota's used figure, so count only the ones to come. For example, a Pod whose app container and sidecar each have a 250m limit counts as 500m. With 2 Pods running, `maxReplicas: 10`, and 3 extra Pods in a rollout, 11 more need 5.5 CPUs free. If they don't fit, lower `maxReplicas` or ask for a larger quota. The method is unsupported, because it's this topic's arithmetic.
+- **An ordinary init container adds to that count only when it outweighs the containers that run later.** A quota charges the higher of two values: the app containers plus the sidecars, or the largest init container plus the sidecars listed before it ([Kubernetes: Effective Pod requests and limits](https://kubernetes.io/docs/concepts/resource-management/effective-pod-requests-limits/#calculating-effective-requests-and-limits), `kubernetes-docs`, and tested).
 - **The Deployment still succeeds when its Pods are refused.** Check it with `kubectl describe`, because the error is on the ReplicaSet and the Deployment's status ([Kubernetes: Resource Quotas](https://kubernetes.io/docs/concepts/policy/resource-quotas/), `kubernetes-docs`).
-- **A rollout and an HPA both need spare quota,** for the extra Pods that they create. A quota counts the sum over every Pod in the namespace, so one Pod with a limit as large as the quota blocks the rest. That follows from how a quota counts Pods, and is untested.
+- **A rollout and an HPA both need spare quota,** for the extra Pods that they create. A quota counts the sum over every Pod in the namespace, so one Pod with a limit as large as the quota blocks the rest. That follows from how a quota counts Pods. No rollout or HPA ran here.
 
 ## The Deployment
 
@@ -342,49 +343,56 @@ spec: # No replicas, because the HorizontalPodAutoscaler sets the count
             requests:
               cpu: 250m # Sample value: what one replica uses at its busiest
               memory: 256Mi # Sample value: above the highest use you measured
-              ephemeral-storage: 256Mi # Sample value: the container's logs, and /tmp
             limits:
               memory: 256Mi # Keep it equal to the request
-              ephemeral-storage: 256Mi # Sample value
           volumeMounts:
             - name: tmp
               mountPath: /tmp
       volumes:
         - name: tmp
-          emptyDir:
-            sizeLimit: 128Mi # Sample value
+          emptyDir: {}
 ```
 
 **What the template should gain:**
 
-| Addition                                            | Suits                                         | Support                       |
-| --------------------------------------------------- | --------------------------------------------- | ----------------------------- |
-| Comments that say how to choose each request        | Every app                                     | `kostis-kapelonis`            |
-| A comment that the CPU limit is left out on purpose | Every app                                     | `kubernetes-docs`, and thin   |
-| `sizeLimit` on the `tmp` volume                     | Every app that keeps the volume               | Unsupported: `learnkube` only |
-| `ephemeral-storage` request and limit               | Only apps that write a lot to disk or to logs | Unsupported: `learnkube` only |
-| The HPA, with `replicas` removed                    | Only apps whose replicas share the load       | `kubernetes-docs`             |
-| Runtime variables, such as `GOMEMLIMIT`             | Only apps on that runtime                     | References only               |
+| Addition                                            | Suits     | Support                                        |
+| --------------------------------------------------- | --------- | ---------------------------------------------- |
+| Comments that say how to choose each request        | Every app | `kostis-kapelonis` and `learnkube`'s checklist |
+| A comment that the CPU limit is left out on purpose | Every app | `kubernetes-docs`, settled by the maintainer   |
+
+**What stays out of the template:**
+
+| Setting                                 | Where it goes                                          |
+| --------------------------------------- | ------------------------------------------------------ |
+| The HPA, and removing `replicas`        | The opinion only, because the template suits every app |
+| Runtime variables, such as `GOMEMLIMIT` | The opinion only, because each suits one runtime       |
+| `sizeLimit` and `ephemeral-storage`     | Nowhere yet, because each needs a second source        |
 
 ## Dry-run results
 
 The API servers came from envtest, through controller-runtime 0.25.3, at the versions that `just dry-run-templates` uses. All four ran on one machine, on free ports, and were stopped afterwards. This machine has no container runtime, so nothing ran in a Pod.
 
-| Check                                                  | 1.35.0   | 1.36.2   | 1.37.0   | 1.38.0   |
-| ------------------------------------------------------ | -------- | -------- | -------- | -------- |
-| The Deployment and the HPA, strict server-side dry run | Passed   | Passed   | Passed   | Passed   |
-| The VPA, with the project's resource definition        | Passed   | Passed   | Passed   | Passed   |
-| The Go fragment, inside a whole Pod                    | Passed   | Passed   | Passed   | Passed   |
-| The Pod below, with a memory limit under its request   | Refused  | Refused  | Refused  | Refused  |
-| The HPA as `autoscaling/v2beta2`                       | Refused  | Refused  | Refused  | Refused  |
-| An HPA with `minReplicas: 0` on CPU                    | Refused  | Refused  | Refused  | Refused  |
-| An HPA with `minReplicas: 0` on an external metric     | Refused  | Refused  | Accepted | Accepted |
-| An HPA with `tolerance`                                | Accepted | Accepted | Accepted | Accepted |
-| Pod-level resources                                    | Accepted | Accepted | Accepted | Accepted |
-| Resizing a container through the subresource           | Accepted | Accepted | Accepted | Accepted |
-| Resizing Pod-level resources through the subresource   | Refused  | Accepted | Accepted | Accepted |
+| Check                                                                                  | 1.35.0        | 1.36.2        | 1.37.0        | 1.38.0        |
+| -------------------------------------------------------------------------------------- | ------------- | ------------- | ------------- | ------------- |
+| The Deployment and the HPA, strict server-side dry run                                 | Passed        | Passed        | Passed        | Passed        |
+| The VPA, with the project's resource definition                                        | Passed        | Passed        | Passed        | Passed        |
+| The Go fragment, inside a whole Pod                                                    | Passed        | Passed        | Passed        | Passed        |
+| The Pod below, with a memory limit under its request                                   | Refused       | Refused       | Refused       | Refused       |
+| A Pod with a sidecar or init container that has no CPU limit, in place of `Guaranteed` | `Burstable`   | `Burstable`   | `Burstable`   | `Burstable`   |
+| Quota charge for seven Pods with init containers and sidecars                          | As documented | As documented | As documented | As documented |
+| The HPA as `autoscaling/v2beta2`                                                       | Refused       | Refused       | Refused       | Refused       |
+| An HPA with `minReplicas: 0` on CPU                                                    | Refused       | Refused       | Refused       | Refused       |
+| An HPA with `minReplicas: 0` on an external metric                                     | Refused       | Refused       | Accepted      | Accepted      |
+| An HPA with `tolerance`                                                                | Accepted      | Accepted      | Accepted      | Accepted      |
+| Pod-level resources                                                                    | Accepted      | Accepted      | Accepted      | Accepted      |
+| Resizing a container through the subresource                                           | Accepted      | Accepted      | Accepted      | Accepted      |
+| Resizing Pod-level resources through the subresource                                   | Refused       | Accepted      | Accepted      | Accepted      |
 
-The two resize rows used a made-up node with no kubelet, so they show only that the API accepts the change. For the last one, the node also had to declare the feature in its status. The quota check used a status that the test wrote, because envtest runs no controllers.
+The two resize rows used a made-up node with no kubelet, so they show only that the API accepts the change. For the last one, the node also had to declare the feature in its status. The quota checks started from a status that the test wrote, because envtest runs no controllers. The API server then added each Pod's charge itself. With a 300m app container and a 200m sidecar:
+
+- An ordinary 900m init container after the sidecar made the charge 1100m.
+- The same init container before the sidecar made it 900m.
+- With no init container, it was 500m.
 
 Every version refuses this Pod:
 
@@ -420,37 +428,41 @@ spec:
 
 Checked on 2026-12-30, in the [GitHub Advisory Database](https://github.com/advisories) and each project's own advisories:
 
-- **VPA 1.8.1 and 1.7.3, Metrics Server 0.9.2, and Prometheus Adapter 0.12.0:** none published.
+- **VPA 1.8.1 and 1.7.3, and Metrics Server 0.9.2:** none published.
 - **KEDA 2.21.2:** 13 published, and none lists 2.21.2 as affected. [GHSA-2888-9c3p-wjq9](https://github.com/kedacore/keda/security/advisories/GHSA-2888-9c3p-wjq9) (medium) affects versions up to 2.21.1, and names no fixed version. [CVE-2026-77524](https://github.com/kedacore/keda/security/advisories/GHSA-637c-6jxx-4rwm) (critical) let a namespace administrator take over the cluster, and 2.21.0 fixed it.
 - **Kubernetes:** no recent entry in the [official CVE feed](https://kubernetes.io/docs/reference/issues-security/official-cve-feed/) names resource limits or autoscaling. [CVE-2026-124275](https://github.com/kubernetes/kubernetes/issues/144789) (high) lets a user who can create a custom resource definition run code in the API server. It affects 1.35 up to 1.35.11, 1.36 up to 1.36.7, and 1.37 up to 1.37.3, and it's the operator's to patch.
 
 ## Where the evidence is thin
 
 - **Leaving out the CPU limit** rests on two pages. `kubernetes-docs` makes the limit optional and warns about throttling, and `kubernetes-blog` measures the throttling. Neither says "don't set one". Two citable sources argue for a limit.
-- **Sizing CPU at the peak** has only `learnkube`, which also said the opposite in 2021. `kostis-kapelonis` supports looking past the average.
-- **`sizeLimit` and `ephemeral-storage`** have only `learnkube`.
+- **Sizing CPU at the peak** has `learnkube`'s checklist in so many words, and `kostis-kapelonis` for looking at bursts. An older `learnkube` article says to match the average for a web app, and it can't support a recommendation.
+- **`sizeLimit` and `ephemeral-storage`** have only `learnkube`'s checklist.
+- **Keeping the HPA's default stabilisation** has no source.
+- **An HPA's `minReplicas`** has only `learnkube`'s checklist as a reason to write it down. The API requires `maxReplicas` anyway.
 - **The VPA's `Off` mode** has no source that recommends it outright.
 - **Every number for a runtime's heap** has no citable source.
 - **The utilisation target** has no source. The documentation's CPU examples use 50 and 60.
-- **The order of the seven recommendations** is unsupported.
+- **The order of the six recommendations** is unsupported.
 - **Some of `learnkube`'s checklist is out of date.** It says that an HPA can't scale to zero on its own, which 1.37 changed. Its account of eviction order doesn't match the documentation.
 
-## Decisions for the maintainer
+## Settled decisions
 
-1. **CPU limits:** make "leave it out" the opinion, as here, or give both sides without a default. I'd make it the opinion, with the table of exceptions.
-2. **The memory rule's home:** I'd put the full rule in `opinions/resources.md`, and leave one sentence and a link in `opinions/security.md`.
-3. **`learnkube`'s requests and limits article:** decide whether being a chapter of a sponsored guide makes it uncitable, and fix the note, which names it as evidence and forbids it. I'd treat the current version as uncitable.
-4. **`learnkube`'s scope:** decide whether the checklist can support a recommendation. I'd allow it for the checklist only, beside another source. That would support CPU at the peak, beside `kostis-kapelonis`, but not ephemeral storage, which has no second source.
-5. **`sizeLimit` in the template:** add it without a citable recommendation, or wait. I'd wait for decision 4, or for a second source.
-6. **The HPA:** ship it as a file of its own that the default `kustomization.yaml` doesn't list, or keep it in the opinion only. I'd keep it in the opinion, because the template sets `replicas` and suits every app.
-7. **KEDA:** name it in the opinion, or stop at the HPA. I'd name it in one line, and leave installing it to a cluster topic.
+The maintainer settled these on 2026-12-30, for `resolve-research` to follow:
+
+1. **CPU limits:** leaving `limits.cpu` out is the opinion. Keep the table of exceptions, and say that `kostis-kapelonis` disagrees.
+2. **The memory rule:** the full rule goes in `opinions/resources.md`. `opinions/security.md` keeps one sentence and a link to it.
+3. **`learnkube`:** follow the rule under [the recommendation](#resources-for-people-deploying-apps). Never cite its article on setting requests and limits.
+4. **Ephemeral storage:** `sizeLimit` and `ephemeral-storage` wait for a second citable source. Leave them out of the opinion and the template.
+5. **The HPA:** explain it in the opinion only. The template keeps `replicas`, and ships no HPA.
+6. **KEDA:** give it one line in the opinion. Installing it belongs to a cluster topic.
 
 ## What this reveals about the repository
 
 - **No opinion covers this topic.** Recommend `resolve-research`, to create `opinions/resources.md`, shorten the Memory limit section of `opinions/security.md`, and update the template's comments.
 - **`vet-source` candidates:**
+  - Any source that recommends limits on ephemeral storage would settle decision 4. This run found none.
   - The authors of the CPU limits paper would add direct evidence for leaving the limit out. One paper isn't two years of writing, so admission is unlikely.
   - Natan Yellin would add the plainest statement of the same position. Robusta's product would need a usage limit.
   - The Go blog and garbage collector guide need no vetting for facts about Go. Vetting would let them support the headroom figure.
-- **The note on `learnkube` needs an update,** for decisions 3 and 4.
+- **The note on `learnkube` changes in a separate pull request,** which has to merge before an opinion relies on the rule.
 - **`kubernetes-docs` has two errors to report upstream:** the default for `HPAConfigurableTolerance` in 1.35 and 1.36, and the checklist's memory limit below the request.
