@@ -9,7 +9,7 @@ sources:
 
 **Question:** How should somebody deploying an app run it so that it stays up through rollouts, node drains, and its own failures?
 
-This topic is for people deploying apps. Run at least two replicas in a [Deployment](https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/). Give each container a readiness probe, handle SIGTERM, and delay it with a `preStop` sleep. Check that each rollout succeeded, and set a disruption budget that always leaves room for a drain. Prefer separate nodes, and separate zones when every node has a zone label. Leave out the liveness probe unless the app can hang in a way that only a restart fixes.
+This topic is for people deploying apps. Run at least two replicas in a [Deployment](https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/). Give each container a readiness probe, handle SIGTERM, and delay it with a `preStop` sleep. Check that each rollout succeeded, and set a disruption budget that always leaves room for a drain. Let the scheduler's defaults prefer separate nodes and zones. Leave out the liveness probe unless the app can hang in a way that only a restart fixes.
 
 Every field recommended here is stable in Kubernetes 1.35 to 1.38. [Feature stages](#feature-stages) has the detail, and [What was checked](#what-was-checked) says which claims are untested.
 
@@ -30,9 +30,9 @@ These subjects belong to other topics:
 | ---- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------- |
 | 1    | A readiness probe on every container that serves traffic         | `kubernetes-docs`, `kostis-kapelonis`, and the `learnkube` checklist                                              | Most apps |
 | 2    | Handle SIGTERM, with a `preStop` sleep before it                 | `kubernetes-docs` for the handler. For why the delay is needed, `learnkube` and `kubernetes-docs` on how it works | Most apps |
-| 3    | At least two replicas, spread by preference                      | `kubernetes-docs`, and the `learnkube` checklist                                                                  | Most apps |
+| 3    | At least two replicas, spread by the scheduler's defaults        | `kubernetes-docs`, and the `learnkube` checklist                                                                  | Most apps |
 | 4    | A budget with `maxUnavailable: 1` and `AlwaysAllow`              | `kubernetes-docs` and `kubernetes-blog`, and the `learnkube` checklist for having a budget                        | Most apps |
-| 5    | A pipeline that checks that the rollout succeeded                | `kostis-kapelonis` for the check, `kubernetes-docs` for the command                                               | Most apps |
+| 5    | A pipeline that checks that the rollout succeeded                | `kostis-kapelonis`. The command for it is **unsupported**                                                         | Most apps |
 | 6    | No liveness probe unless a restart fixes a known hang            | `kubernetes-docs`, against `kostis-kapelonis` and the `learnkube` checklist                                       | Every app |
 | 7    | A Deployment, unless the app needs identity or finishes          | `kubernetes-docs`                                                                                                 | Every app |
 | 8    | A native sidecar with a startup probe for a helper the app needs | `denis-germain`, `kubernetes-docs`, `kubernetes-blog`                                                             | Some apps |
@@ -43,7 +43,7 @@ These subjects belong to other topics:
 
 ## The manifest
 
-This Deployment and budget hold ranks 1 to 4, for an app that serves requests. Rank 5 belongs in the pipeline. Add the zone entry from [Spreading](#spreading) when every node has a zone label. The manifest leaves out `resources`, because the Resources topic covers them.
+This Deployment and budget hold ranks 1 to 4, for an app that serves requests. Rank 5 belongs in the pipeline. The manifest has no spread entries, for the reason in [Spreading](#spreading). It also leaves out `resources`, because the Resources topic covers them.
 
 ```yaml
 apiVersion: apps/v1
@@ -70,13 +70,6 @@ spec:
         runAsGroup: 10001 # Sample value
         seccompProfile:
           type: RuntimeDefault
-      topologySpreadConstraints:
-        - maxSkew: 1
-          topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: ScheduleAnyway
-          labelSelector:
-            matchLabels:
-              app.kubernetes.io/name: web
       containers:
         - name: web
           image: registry.example.com/web # Sample value
@@ -196,7 +189,7 @@ The kubelet also runs the hook when a liveness or startup probe fails ([Kubernet
 
 `kostis-kapelonis` makes the case for the check. The check has to be automatic, and part of the deployment: "Just because a container is up, doesn't mean that your application is in a running state" ([Kostis Kapelonis: Kubernetes deployment anti-patterns - part 3](https://octopus.com/blog/kubernetes-antipatterns-3)). That post uses metrics, which find more than readiness does.
 
-`kubectl rollout status` is the smallest version of the check. `kubernetes-docs` uses it to watch a rollout, and says that it returns a non-zero exit code after the deadline ([Kubernetes: Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#failed-deployment)). Neither source names the command as a pipeline step, so that pairing is this topic's own reading.
+`kubectl rollout status` is the smallest version of the check. `kubernetes-docs` uses it to watch a rollout, and says that it returns a non-zero exit code after the deadline ([Kubernetes: Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#failed-deployment)). Neither source names the command as a pipeline step, so using it for the check is **unsupported**. The check itself, and what the command returns, are both sourced.
 
 **Leave the rollout settings at their defaults.** `maxUnavailable` and `maxSurge` are both 25%. The first rounds down, and the second rounds up, so a Deployment with two or three replicas already adds a Pod before it removes one. From the fourth replica, up to a quarter of the Pods can be missing during a rollout ([Kubernetes: Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment)).
 
@@ -241,31 +234,36 @@ The first two rows come from `kubernetes-docs` ([Kubernetes: Specifying a Disrup
 
 ### Spreading
 
-**Add a [`topologySpreadConstraints`](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/) entry for nodes, with `maxSkew: 1` and `whenUnsatisfiable: ScheduleAnyway`. Add the same entry for zones only when every node has a zone label.** `kubernetes-docs` says to spread replicas across racks, or across zones in a cluster that has several ([Kubernetes: Disruptions](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/#dealing-with-disruptions)). The `learnkube` checklist asks for both, and shows these values for zones ([LearnKube: Kubernetes production readiness checklist](https://learnkube.com/production-best-practices)).
+**Leave [`topologySpreadConstraints`](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/) out, and let the scheduler's defaults spread the replicas.** The defaults prefer separate nodes and separate zones ([Kubernetes: Pod Topology Spread Constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#internal-default-constraints)). `kubernetes-docs` says that Kubernetes "automatically spreads the Pods" of a Deployment across nodes ([Kubernetes: Running in multiple zones](https://kubernetes.io/docs/setup/best-practices/multiple-zones/#node-behavior)). The `learnkube` checklist asks for replicas on different nodes and, if possible, different zones. It accepts either entries on each workload or a cluster default ([LearnKube: Kubernetes production readiness checklist](https://learnkube.com/production-best-practices)).
 
-**Check the zone label first, because a missing one turns off node spreading.** `kubectl get nodes -L topology.kubernetes.io/zone` lists it. When a Pod sets its own constraints, the scheduler gives no spreading score to a node that lacks any of the labels they name:
+**Any entry replaces all the defaults, and can make the spread worse.** A test with the real scheduler showed both ways on every supported version, as [What was checked](#what-was-checked) describes:
 
-- **No node has a zone label:** every node gets the same score, so the node entry does nothing either. Both replicas can land on one node.
-- **Some nodes have one:** the scheduler prefers those, and treats the rest as the worst choice.
+- **Only a node entry, in a cluster with zones:** two replicas shared a zone in four runs of six. With the defaults, they never did.
+- **A node entry and a zone entry, where no node has a zone label:** both replicas landed on one node every time. The scheduler gives no spreading score to a node that lacks any of the labels that a Pod's own entries name.
 
-This is in the [scheduler's scoring code at v1.38.0](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/scheduler/framework/plugins/podtopologyspread/scoring.go#L139-L142), and `kubernetes-docs` says that the plugin "does not score the nodes that don't have the topology keys specified" ([Kubernetes: Pod Topology Spread Constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#internal-default-constraints)). A test with the real scheduler confirmed both cases on every supported version, as [What was checked](#what-was-checked) describes.
+The second result is in the [scheduler's scoring code at v1.38.0](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/scheduler/framework/plugins/podtopologyspread/scoring.go#L139-L142), which makes an exception for the defaults. `kubernetes-docs` doesn't mention the exception. It says to define your own entries when nodes lack either label, but the defaults still separated the nodes in the test.
 
-Add this entry below the node entry when every node has the label:
+**Add entries only when the cluster's operator has changed the defaults.** Check the labels first with `kubectl get nodes -L topology.kubernetes.io/zone`. When every node has a zone label, add both entries to the Pod spec. When no node has one, add only the first:
 
 ```yaml
-- maxSkew: 1
-  topologyKey: topology.kubernetes.io/zone
-  whenUnsatisfiable: ScheduleAnyway
-  labelSelector:
-    matchLabels:
-      app.kubernetes.io/name: web
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: web
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: web
 ```
 
-**The node entry alone has a cost in a cluster with zones.** A Pod with no entries gets the scheduler's defaults, which prefer both separate nodes and separate zones. Any entry replaces them all. In the test, two replicas with only the node entry shared a zone in four runs of six, and never did with the defaults or with both entries. The defaults also spread across nodes with no zone label. A cluster operator can change them, so the manifest states its own.
-
-- **`ScheduleAnyway` is a preference.** Two replicas can still share a node. `DoNotSchedule` guarantees the spread, but leaves a Pod pending when a zone is full, which can stall a rollout or a drain.
+- **`ScheduleAnyway` is a preference, as the defaults are.** Two replicas can still share a node. `DoNotSchedule` guarantees the spread, but leaves a Pod pending when a zone is full, which can stall a rollout or a drain.
 - **Match `labelSelector` to the Pod's own labels.** The API server accepts a selector that matches nothing, and the constraint then does nothing useful.
-- **Rollouts skew the spread.** The scheduler counts the old version's Pods too. `matchLabelKeys` fixes that, but it's beta, as [Coming next](#coming-next) describes.
+- **Rollouts skew the spread.** An entry counts the old version's Pods too. `matchLabelKeys` fixes that, but it's beta, as [Coming next](#coming-next) describes.
 
 ## Init containers and sidecars
 
@@ -375,7 +373,7 @@ spec:
 
 **Select on `app.kubernetes.io/name`, plus `app.kubernetes.io/instance` when a namespace holds the app more than once.** Put the other [recommended labels](https://kubernetes.io/docs/concepts/overview/working-with-objects/common-labels/) in metadata only. A Deployment's selector is immutable, so a label that changes, such as `app.kubernetes.io/version`, can't be in it ([Kubernetes: Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#label-selector-updates)). `kubernetes-docs` defines the labels, and which of them to select on is this topic's own reading, so it's **unsupported**.
 
-**Never let two workloads share a selector.** "Kubernetes doesn't stop you from overlapping", and the controllers can then conflict ([Kubernetes: Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#creating-a-deployment)). Use the same selector in the budget and the spread constraints.
+**Never let two workloads share a selector.** "Kubernetes doesn't stop you from overlapping", and the controllers can then conflict ([Kubernetes: Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#creating-a-deployment)). Use the same selector in the budget, and in any spread constraints.
 
 ## Feature stages
 
@@ -397,28 +395,29 @@ Read on 2026-12-30 in the feature gate tables for [1.35](https://v1-35.docs.kube
 
 None of these is an opinion yet, as of 2026-12-30:
 
-- **`matchLabelKeys: [pod-template-hash]`** makes a spread constraint count only the new version's Pods. It's beta in every supported version, and a cluster can turn it off. The manifest above passed the dry run on all four versions with it added.
+- **`matchLabelKeys: [pod-template-hash]`** makes a spread constraint count only the new version's Pods. It's beta in every supported version, and a cluster can turn it off. The entries in [Spreading](#spreading) passed the dry run on all four versions with it added.
 - **The EvictionRequest API** lets an app start a replacement before a drained Pod stops. It's alpha in 1.38, behind the `EvictionRequestAPI` feature gate, and `kubectl drain` doesn't use it ([Kubernetes: Safely Drain a Node](https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/#evictionrequest-api)).
 
 ## What was checked
 
 **The dry run, on 2026-12-30.** It used the approach of `just dry-run-templates`: an API server for each version, started for the test and stopped after it. The versions were 1.35.0, 1.36.2, 1.37.0, and 1.38.0, and all four gave the same results.
 
-| Manifest                                                                                           | Result on all four versions                                                |
-| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| The Deployment and budget, and the CronJob                                                         | Accepted, with no warning                                                  |
-| The Deployment with the zone entry, with the liveness and startup probes, or with `matchLabelKeys` | Accepted, with no warning                                                  |
-| The budget with `maxUnavailable: 0`                                                                | Accepted, although it blocks every drain                                   |
-| `sleep: 180`, from the official tutorial                                                           | Refused: `cannot unmarshal number`                                         |
-| A sleep longer than the grace period                                                               | Refused: `must be non-negative and less than`                              |
-| A sleep equal to the grace period                                                                  | Accepted, although the message above says "less than"                      |
-| `maxUnavailable: 0` with `maxSurge: 0`                                                             | Refused: ``may not be 0 when `maxSurge` is 0``                             |
-| A budget with both `minAvailable` and `maxUnavailable`                                             | Refused: `cannot be both set`                                              |
-| `minReadySeconds: 600` with the default progress deadline                                          | Refused: `must be greater than minReadySeconds`                            |
-| A selector that doesn't match the Pod's labels                                                     | Refused: `` `selector` does not match template `labels` ``                 |
-| A startup probe on an init container that isn't a sidecar                                          | Refused: `may not be set for init containers without restartPolicy=Always` |
-| `podFailurePolicy` with `restartPolicy: OnFailure`                                                 | Refused: `only "Never" is supported`                                       |
-| `TZ=UTC` inside `schedule`                                                                         | Refused: `use timeZone field instead`                                      |
+| Manifest                                                                                             | Result on all four versions                                                |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| The Deployment and budget, and the CronJob                                                           | Accepted, with no warning                                                  |
+| The Deployment with both spread entries, with only the node entry, or with both and `matchLabelKeys` | Accepted, with no warning                                                  |
+| The Deployment with the liveness and startup probes                                                  | Accepted, with no warning                                                  |
+| The budget with `maxUnavailable: 0`                                                                  | Accepted, although it blocks every drain                                   |
+| `sleep: 180`, from the official tutorial                                                             | Refused: `cannot unmarshal number`                                         |
+| A sleep longer than the grace period                                                                 | Refused: `must be non-negative and less than`                              |
+| A sleep equal to the grace period                                                                    | Accepted, although the message above says "less than"                      |
+| `maxUnavailable: 0` with `maxSurge: 0`                                                               | Refused: ``may not be 0 when `maxSurge` is 0``                             |
+| A budget with both `minAvailable` and `maxUnavailable`                                               | Refused: `cannot be both set`                                              |
+| `minReadySeconds: 600` with the default progress deadline                                            | Refused: `must be greater than minReadySeconds`                            |
+| A selector that doesn't match the Pod's labels                                                       | Refused: `` `selector` does not match template `labels` ``                 |
+| A startup probe on an init container that isn't a sidecar                                            | Refused: `may not be set for init containers without restartPolicy=Always` |
+| `podFailurePolicy` with `restartPolicy: OnFailure`                                                   | Refused: `only "Never" is supported`                                       |
+| `TZ=UTC` inside `schedule`                                                                           | Refused: `use timeZone field instead`                                      |
 
 **Real requests to the same API servers.** These created objects, and set each Pod's and budget's status by hand, because no controller or kubelet ran in this test:
 
@@ -460,19 +459,17 @@ The GitHub Advisory Database lists none for `k8s.io/kubectl`, or for kube-linter
 
 ### Changes to `templates/deployment/web.yaml`
 
-| Addition                                                          | Suits                                                                          |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `readinessProbe`                                                  | Every app that serves traffic. The path is a sample value                      |
-| `preStop` sleep, with 15 seconds as a sample value to measure     | Every app that serves traffic. A queue worker doesn't need it                  |
-| The `topologySpreadConstraints` entry for nodes                   | Every app with more than one replica                                           |
-| The entry for zones, as a comment that gives its condition        | Only a cluster where every node has a zone label, so it can't be on by default |
-| A PodDisruptionBudget                                             | Every app with more than one replica                                           |
-| `startupProbe`, `livenessProbe`, `minReadySeconds`, and a sidecar | Some apps, so describe them in the opinion and leave them out of the file      |
+| Addition                                                          | Suits                                                                     |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `readinessProbe`                                                  | Every app that serves traffic. The path is a sample value                 |
+| `preStop` sleep, with 15 seconds as a sample value to measure     | Every app that serves traffic. A queue worker doesn't need it             |
+| A PodDisruptionBudget                                             | Every app with more than one replica                                      |
+| `startupProbe`, `livenessProbe`, `minReadySeconds`, and a sidecar | Some apps, so describe them in the opinion and leave them out of the file |
 
-Don't add a `strategy` block. The template has 2 replicas already, and the selector it needs. Three details for the change:
+Don't add a `strategy` block or `topologySpreadConstraints`. Without entries, the template keeps the scheduler's defaults, which it has today. The template has 2 replicas already, and the selector it needs. Three details for the change:
 
 - **The probe works with the template's NetworkPolicy.** Traffic between a Pod and its own node is always allowed ([Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)). Untested here, and `just run-templates` would show it.
-- **`cmd/kube-linter/config.yaml` excludes `no-anti-affinity` until this opinion exists.** Keep the exclusion and change its reason, because kube-linter 0.8.3 accepts only `podAntiAffinity`, not a spread constraint. The new budget passes its default checks, and `maxUnavailable: 0` in a budget fails `pdb-max-unavailable`.
+- **`cmd/kube-linter/config.yaml` excludes `no-anti-affinity` until this opinion exists.** Keep the exclusion and change its reason, because kube-linter 0.8.3 accepts only `podAntiAffinity`, and the opinion relies on the scheduler's defaults. The new budget passes its default checks, and `maxUnavailable: 0` in a budget fails `pdb-max-unavailable`.
 - **`just run-templates` swaps in agnhost 2.67.0, which serves `/readyz`.** A probe on that path needs no change there. The endpoint is in the [source at the commit that set version 2.67.0](https://github.com/kubernetes/kubernetes/blob/5fd1d0ba16b6f9e04f68e09312f50807db812fcb/test/images/agnhost/netexec/netexec.go#L224). The path is also in the binary inside the image that the recipe pins by digest, for `amd64`. The image wasn't run.
 
 ### Settled decisions
@@ -489,7 +486,7 @@ The maintainer settled these on 2026-12-30:
 Two results follow from the sixth decision and the scheduler test:
 
 - **`maxUnavailable: 0` stays out** of the opinion and the template, because it has no second source.
-- **The zone entry is conditional,** because it turns off node spreading on nodes with no zone label.
+- **Spread entries stay out of the template,** because any entry replaces the defaults, and the test showed no placement that one improves.
 
 ### Sources to vet
 
