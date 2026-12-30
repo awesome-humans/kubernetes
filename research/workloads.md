@@ -193,7 +193,7 @@ The kubelet also runs the hook when a liveness or startup probe fails ([Kubernet
 
 **A failed rollout keeps most of the old Pods, but not always all of them.** The Deployment can take down as many as `maxUnavailable` allows before the new Pods are ready, and the default of 25% rounds down. With 2 or 3 replicas that's none, so every old Pod stays. With 4 replicas, 3 stay. With 8, 6 stay. The real Deployment controller gave these counts, as [What was checked](#what-was-checked) describes. The rest stay down until someone fixes or reverts the rollout.
 
-**With 4 or more replicas, a stalled rollout can also block a drain.** The missing Pods use up the [disruption budget](#disruption-budgets), so no old Pod can be evicted until the rollout is fixed or reverted. That's another reason for the pipeline to catch the failure.
+**With 4 or more replicas, a stalled rollout can also block a drain.** The missing Pods use up the [disruption budget](#disruption-budgets), so no old Pod can be evicted until the rollout is fixed or reverted.
 
 **Leave the rollout settings at their defaults.** `maxUnavailable` and `maxSurge` are both 25%. The first rounds down, and the second rounds up, so a Deployment with two or three replicas already adds a Pod before it removes one. From the fourth replica, up to a quarter of the Pods can be missing during a rollout ([Kubernetes: Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment)).
 
@@ -234,7 +234,7 @@ The kubelet also runs the hook when a liveness or startup probe fails ([Kubernet
 
 The first two rows come from `kubernetes-docs` ([Kubernetes: Specifying a Disruption Budget for your Application](https://kubernetes.io/docs/tasks/run-application/configure-pdb/#specifying-a-poddisruptionbudget)). The last two were also tested, as [What was checked](#what-was-checked) describes.
 
-**The recommended budget can block a drain too, while a rollout is stalled.** With 4 or more replicas, the failed rollout has already taken down at least the one Pod that the budget allows. Evicting an old Pod then fails with a 429 error. `AlwaysAllow` still lets the new, unready Pods go. With 2 or 3 replicas, no old Pod is missing, so the budget still has room for one. The fix is to repair or revert the rollout, not to loosen the budget. The real controllers gave this result, and `kubectl drain` itself wasn't run.
+**The recommended budget can block a drain too, while a rollout is stalled.** With 4 or more replicas, the failed rollout has already taken down at least the one Pod that the budget allows. Evicting an old Pod then fails with a 429 error. `AlwaysAllow` still lets the new, unready Pods go. With 2 or 3 replicas, no old Pod is missing, so the budget still has room for one. The budget has room again once the rollout is fixed or reverted. The real controllers gave this result, and `kubectl drain` itself wasn't run.
 
 **A budget covers evictions only.** It doesn't limit a rollout, a scale-down, a deleted Pod, or a node that crashes. For one replica, skip the budget and accept a short outage, which is the first solution that `kubernetes-docs` gives.
 
