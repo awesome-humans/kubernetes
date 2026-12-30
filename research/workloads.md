@@ -9,7 +9,7 @@ sources:
 
 **Question:** How should somebody deploying an app run it so that it stays up through rollouts, node drains, and its own failures?
 
-This topic is for people deploying apps. Run at least two replicas in a [Deployment](https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/). Give each container a readiness probe, handle SIGTERM, and delay it with a `preStop` sleep. Check that each rollout succeeded, and set a disruption budget that always leaves room for a drain. Let the scheduler's defaults prefer separate nodes and zones, and add a spread entry for nodes only when the cluster has no zone labels at all. Leave out the liveness probe unless the app can hang in a way that only a restart fixes.
+This topic is for people deploying apps. Run at least two replicas in a [Deployment](https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/). Give each container a readiness probe, handle SIGTERM, and delay it with a `preStop` sleep. Check that each rollout succeeded, and set a disruption budget that always leaves room for a drain. Let the scheduler's defaults prefer separate nodes and zones, and add a spread entry for nodes when the cluster has no zone labels at all. Leave out the liveness probe unless the app can hang in a way that only a restart fixes.
 
 Every field recommended here is stable in Kubernetes 1.35 to 1.38. [Feature stages](#feature-stages) has the detail, and [What was checked](#what-was-checked) says which claims are untested.
 
@@ -43,7 +43,7 @@ These subjects belong to other topics:
 
 ## The manifest
 
-This Deployment and budget hold ranks 1 to 4, for an app that serves requests. Rank 5 belongs in the pipeline. The manifest relies on the scheduler's defaults to spread the Pods. Add the entry from [Spreading](#spreading) only when the cluster has no zone labels at all. The manifest also leaves out `resources`, because the Resources topic covers them.
+This Deployment and budget hold ranks 1 to 4, for an app that serves requests. Rank 5 belongs in the pipeline. The manifest relies on the scheduler's defaults to spread the Pods. Add the entry from [Spreading](#spreading) when the cluster has no zone labels at all. The manifest also leaves out `resources`, because the Resources topic covers them.
 
 ```yaml
 apiVersion: apps/v1
@@ -238,7 +238,7 @@ The first two rows come from `kubernetes-docs` ([Kubernetes: Specifying a Disrup
 
 **Leave [`topologySpreadConstraints`](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/) out, and rely on the scheduler's defaults.** They prefer separate nodes and separate zones ([Kubernetes: Pod Topology Spread Constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#internal-default-constraints)). `kubernetes-docs` says that Kubernetes "automatically spreads the Pods" of a Deployment across nodes ([Kubernetes: Running in multiple zones](https://kubernetes.io/docs/setup/best-practices/multiple-zones/#node-behavior)).
 
-**Add an entry for nodes only when the cluster has no zone labels at all.** `kubectl get nodes -L topology.kubernetes.io/zone` lists them. If you can't list the nodes, keep the defaults, and ask the cluster's operator. `kubernetes-docs` says to "define your own constraints instead of using the Kubernetes defaults" when nodes aren't expected to have both labels ([Kubernetes: Pod Topology Spread Constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#internal-default-constraints)). With no zone labels, this entry does that:
+**Add an entry for nodes when the cluster has no zone labels at all.** `kubectl get nodes -L topology.kubernetes.io/zone` lists them. If you can't list the nodes, keep the defaults, and ask the cluster's operator. `kubernetes-docs` says to "define your own constraints instead of using the Kubernetes defaults" when nodes aren't expected to have both labels ([Kubernetes: Pod Topology Spread Constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#internal-default-constraints)). With no zone labels, this entry does that:
 
 ```yaml
 topologySpreadConstraints:
@@ -476,7 +476,7 @@ The GitHub Advisory Database lists none for `k8s.io/kubectl`, or for kube-linter
 | A PodDisruptionBudget                                             | Every app with more than one replica                                      |
 | `startupProbe`, `livenessProbe`, `minReadySeconds`, and a sidecar | Some apps, so describe them in the opinion and leave them out of the file |
 
-Don't add a `strategy` block. Don't add `topologySpreadConstraints` either, but add a comment that says to use the node entry only when the cluster has no zone labels at all. Without entries, the template keeps the scheduler's defaults, which it has today. The template has 2 replicas already, and the selector it needs. Three details for the change:
+Don't add a `strategy` block. Don't add `topologySpreadConstraints` either, but add a comment that covers two cases. When the cluster has no zone labels at all, use the node entry. When only some nodes have one, `kubernetes-docs` advises defining your own constraints, so link that section and don't recommend the defaults. Without entries, the template keeps the scheduler's defaults, which it has today. The template has 2 replicas already, and the selector it needs. Three details for the change:
 
 - **The probe works with the template's NetworkPolicy.** Traffic between a Pod and its own node is always allowed ([Kubernetes: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)). Untested here, and `just run-templates` would show it.
 - **`cmd/kube-linter/config.yaml` excludes `no-anti-affinity` until this opinion exists.** Keep the exclusion and change its reason, because kube-linter 0.8.3 accepts only `podAntiAffinity`, and the opinion relies on the scheduler's defaults. The new budget passes its default checks, and `maxUnavailable: 0` in a budget fails `pdb-max-unavailable`.
@@ -492,7 +492,7 @@ The maintainer settled these on 2026-12-30:
 4. **The disruption budget goes in the template.** An app that drops to one replica can still be drained, because `maxUnavailable: 1` allows it.
 5. **For Jobs, the only recommendation is that the work can run twice.** Describe the other fields as facts, and give no default for `concurrencyPolicy`.
 6. **`learnkube` is citable for how something works, after a check against `kubernetes-docs`.** Its [production checklist](https://learnkube.com/production-best-practices) can also support a recommendation that another unmarked citable source makes, but never alone, as its [source note](../AWESOME-HUMANS.md#learnkube-citable) says. `kubernetes-docs` and `kubernetes-blog` count as one other source.
-7. **Spreading relies on the scheduler's defaults.** Add the node entry only in a cluster with no zone labels at all. A reader who can't list the nodes keeps the defaults, and can ask the operator. The template has no entries, and a comment gives the exception. For a cluster where only some nodes have the label, keeping the defaults is unsupported, so the opinion can't recommend it. It gives the `kubernetes-docs` advice for that case, and says what the choice trades.
+7. **Spreading relies on the scheduler's defaults.** Add the node entry in a cluster with no zone labels at all. A reader who can't list the nodes keeps the defaults, and can ask the operator. The template has no entries. For a cluster where only some nodes have the label, keeping the defaults is unsupported, so neither the opinion nor the template's comment can recommend it. Both give the `kubernetes-docs` advice for that case, and the opinion says what the choice trades.
 
 One result follows from the sixth decision: **`maxUnavailable: 0` stays out** of the opinion and the template, because it has no second source.
 
