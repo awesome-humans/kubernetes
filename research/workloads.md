@@ -133,7 +133,7 @@ A bad liveness probe makes an overload worse. `kubernetes-docs` lists the effect
 
 **Never check a dependency in a liveness probe.** `kostis-kapelonis` works through the failure: three services check a slow authentication service, and Kubernetes restarts all four although only one has a fault ([Kostis Kapelonis: Kubernetes deployment anti-patterns - part 3](https://octopus.com/blog/kubernetes-antipatterns-3)). `kubernetes-docs` puts the dependency check in readiness, and has liveness pass "when the app itself is healthy".
 
-When an app does need one, make sure that readiness fails first, so that the Pod stops getting traffic before it restarts. Liveness can fail as soon as `periodSeconds` × (`failureThreshold` − 1) after a hang, and readiness as late as `periodSeconds` × `failureThreshold` + `timeoutSeconds`, so keep the first figure above the second. That follows from the kubelet's [probe loop](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/kubelet/prober/worker.go#L191-L212) and [failure count](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/kubelet/prober/probe_result.go#L85-L96) at v1.38.0. In the samples here, that's 50 seconds for liveness, and 17 for readiness with its default threshold of 3. This fragment of a container, with a [startup probe](#startup) for a slow start, passed the dry run inside the manifest above:
+When an app does need one, make sure that readiness fails first, so that the Pod stops getting traffic before it restarts. Liveness can fail as soon as `periodSeconds` × (`failureThreshold` − 1) after a hang. When `timeoutSeconds` is no longer than `periodSeconds`, readiness can fail as late as `periodSeconds` × `failureThreshold` + `timeoutSeconds`. Keep the first figure above the second. That follows from the kubelet's [probe loop](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/kubelet/prober/worker.go#L191-L212) and [failure count](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/kubelet/prober/probe_result.go#L85-L96) at v1.38.0. In the samples here, that's 50 seconds for liveness, and 17 for readiness with its default threshold of 3. This fragment of a container, with a [startup probe](#startup) for a slow start, passed the dry run inside the manifest above:
 
 ```yaml
 livenessProbe:
@@ -193,7 +193,7 @@ The kubelet also runs the hook when a liveness or startup probe fails ([Kubernet
 
 **A failed rollout keeps most of the old Pods, but not always all of them.** The Deployment can take down as many as `maxUnavailable` allows before the new Pods are ready, and the default of 25% rounds down. With 2 or 3 replicas that's none, so every old Pod stays. With 4 replicas, 3 stay. With 8, 6 stay. The real Deployment controller gave these counts, as [What was checked](#what-was-checked) describes. The rest stay down while the rollout is stalled.
 
-**With 4 or more replicas, a stalled rollout can also block a drain.** The missing Pods use up the [disruption budget](#disruption-budgets), so no old Pod can be evicted while the rollout is stalled.
+**With 4 or more replicas, a stalled rollout can also block a drain.** The missing Pods use up the [disruption budget](#disruption-budgets), so no healthy old Pod can be evicted while the rollout is stalled.
 
 **Leave the rollout settings at their defaults.** `maxUnavailable` and `maxSurge` are both 25%. The first rounds down, and the second rounds up, so a Deployment with two or three replicas already adds a Pod before it removes one. From the fourth replica, up to a quarter of the Pods can be missing during a rollout ([Kubernetes: Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment)).
 
@@ -236,7 +236,7 @@ The first two rows rest on `kubernetes-docs`, which says that such a drain "neve
 
 Two things qualify the first two rows. `AlwaysAllow` lets a running Pod that isn't healthy go, whatever the budget says ([Kubernetes: Specifying a Disruption Budget for your Application](https://kubernetes.io/docs/tasks/run-application/configure-pdb/#unhealthy-pod-eviction-policy)). An extra healthy Pod, such as one that a rollout adds, also leaves room for an eviction. Both happened in a test with `maxUnavailable: 0`.
 
-**The recommended budget can block a drain too, while a rollout is stalled.** In a Deployment with 4 or more replicas, the failed rollout has already taken down at least the one Pod that the budget allows. Evicting an old Pod then fails with a 429 error. `AlwaysAllow` still lets the new, unready Pods go. In a Deployment with 2 or 3 replicas, no old Pod is missing, so the budget still has room for one. The real controllers gave these results. A StatefulSet wasn't tested, and `kubectl drain` itself wasn't run.
+**The recommended budget can block a drain too, while a rollout is stalled.** In a Deployment with 4 or more replicas, the failed rollout has already taken down at least the one Pod that the budget allows. Evicting a healthy old Pod then fails with a 429 error. `AlwaysAllow` still lets unready Pods go. In a Deployment with 2 or 3 replicas, no old Pod is missing, so the budget still has room for one. The real controllers gave these results. A StatefulSet wasn't tested, and `kubectl drain` itself wasn't run.
 
 **A budget covers evictions only.** It doesn't limit a rollout, a scale-down, a deleted Pod, or a node that crashes. For one replica, skip the budget and accept a short outage, which is the first solution that `kubernetes-docs` gives.
 
@@ -260,14 +260,14 @@ topologySpreadConstraints:
 
 The `learnkube` checklist asks for replicas on different nodes and, if possible, different zones. It accepts either entries on each workload or a cluster default ([LearnKube: Kubernetes production readiness checklist](https://learnkube.com/production-best-practices)).
 
-**When only some nodes have a zone label, no citable source picks an entry, so the opinion leaves that case out.** In the test, the defaults put both replicas on unlabelled nodes every time, so nothing separated those two by zone. An entry for nodes alone put one replica on a labelled node and one on an unlabelled node, and it has no preference for separate zones. Entries for nodes and zones together never used an unlabelled node.
+**When only some nodes have a zone label, no citable source picks an entry.** The opinion links the [`kubernetes-docs` section](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#internal-default-constraints) and says nothing more. That section still advises against the defaults here. In the test, the defaults put both replicas on unlabelled nodes every time, so nothing separated those two by zone. An entry for nodes alone put one replica on a labelled node and one on an unlabelled node, and it has no preference for separate zones. Entries for nodes and zones together never used an unlabelled node.
 
 **Any entry replaces all the defaults.** A test with the real scheduler showed two ways to lose the spread on every supported version, as [What was checked](#what-was-checked) describes:
 
 - **Only a node entry, in a cluster with zones:** two replicas shared a zone in four runs of six. With the defaults, they never did.
 - **A node entry and a zone entry, where no node has a zone label:** both replicas landed on one node every time. The scheduler gives no spreading score to a node that lacks any of the labels that a Pod's own entries name. This is in the [scoring code at v1.38.0](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/scheduler/framework/plugins/podtopologyspread/scoring.go#L139-L142).
 
-With no zone labels, the defaults separated the nodes in the test too, because the code makes an exception for them.
+With no zone labels, the defaults separated the nodes in the test too, because the code makes an exception for them. The node entry follows `kubernetes-docs`, which doesn't describe that exception.
 
 - **`ScheduleAnyway` is a preference, as the defaults are.** Two replicas can still share a node. `DoNotSchedule` refuses a node that would take the skew over `maxSkew`, counted across the eligible domains. That doesn't guarantee separate nodes or zones: with one eligible domain and the default `minDomains` of 1, every replica can go there ([Kubernetes: Pod Topology Spread Constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#spread-constraint-definition)). It also leaves a Pod pending when a zone is full, which can stall a rollout or a drain.
 - **Match `labelSelector` to the Pod's own labels.** The API server accepts a selector that matches nothing, and the constraint then does nothing useful.
@@ -455,7 +455,7 @@ For the CronJob controller, three CronJobs ran every minute, with a last run set
 | 8        | 6                            | 4                     | Refused with 429    |
 | 10       | 8                            | 5                     | Refused with 429    |
 
-**A budget with `maxUnavailable: 0`, on 2026-12-30.** The same controllers ran a rollout at 2 and 3 replicas, with `AlwaysAllow`. Every version refused to evict an old Pod while the new Pod was unready, and allowed it once the extra Pod was healthy. It always allowed the eviction of the unready Pod.
+**A budget with `maxUnavailable: 0`, on 2026-12-30.** The same controllers ran a rollout at 2 and 3 replicas, with `AlwaysAllow`. Every version refused to evict a healthy old Pod while the new Pod was unready, and allowed it once the extra Pod was healthy. It always allowed the eviction of the unready Pod.
 
 **Untested, because the machine has no container runtime.** Nothing here ran a container, so these claims rest on their sources. Each needs a kind cluster:
 
