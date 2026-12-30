@@ -243,7 +243,9 @@ The first two rows come from `kubernetes-docs` ([Kubernetes: Specifying a Disrup
 
 The second result is in the [scheduler's scoring code at v1.38.0](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/scheduler/framework/plugins/podtopologyspread/scoring.go#L139-L142), which makes an exception for the defaults. `kubernetes-docs` doesn't mention the exception. It says to define your own entries when nodes lack either label, but the defaults still separated the nodes in the test.
 
-**Add entries only when the cluster's operator has changed the defaults.** Check the labels first with `kubectl get nodes -L topology.kubernetes.io/zone`. When every node has a zone label, add both entries to the Pod spec. When no node has one, add only the first:
+**When to add entries is where this topic and its source part.** `kubernetes-docs` says to define your own when nodes lack either label. This topic would add them only when the cluster's operator has changed the defaults. That rule rests on the topic's own test and goes against the source, so it's **unsupported**. An opinion can state the `kubernetes-docs` advice instead, and the node entry alone follows it in a cluster with no zone labels. In the test, that entry separated the nodes as well as the defaults did.
+
+To add entries for either reason, check the labels first with `kubectl get nodes -L topology.kubernetes.io/zone`. When every node has a zone label, add both entries to the Pod spec. When no node has one, add only the first:
 
 ```yaml
 topologySpreadConstraints:
@@ -486,7 +488,7 @@ The maintainer settled these on 2026-12-30:
 Two results follow from the sixth decision and the scheduler test:
 
 - **`maxUnavailable: 0` stays out** of the opinion and the template, because it has no second source.
-- **Spread entries stay out of the template,** because any entry replaces the defaults, and the test showed no placement that one improves.
+- **Spread entries stay out of the template,** because any entry replaces the defaults, and the test showed no placement that one improves. The rule in [Spreading](#spreading) for when to add them is unsupported, so leave that out of the opinion too.
 
 ### Sources to vet
 
