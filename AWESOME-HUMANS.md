@@ -204,9 +204,9 @@ Citable on how Kubernetes behaves under load, with a limit on sponsored work.
   The [policy article](https://learnkube.com/kubernetes-policies) is dated 2020-07, and covers an API that came years later.
 - **Independence:** Sells training, and [sponsored content](https://learnkube.com/sponsorships) whose topics the sponsor picks.
 - **Cite:** For how something works, after checking it against `kubernetes-docs`, because the dates don't show an article's age.
-  The [production readiness checklist](https://learnkube.com/production-best-practices) can also support a recommendation that another citable source makes, but never alone.
+  The [production readiness checklist](https://learnkube.com/production-best-practices) can also support a recommendation that another unmarked citable source makes, but never alone.
   Never cite a sponsored article or series, or cite LearnKube on training.
-  The [Kubernetes rightsizing](https://learnkube.com/kubernetes-rightsizing) guide is sponsored, and ["Setting the right requests and limits in Kubernetes"](https://learnkube.com/setting-cpu-memory-limits-requests) is now its first chapter.
+  The [Kubernetes rightsizing](https://learnkube.com/kubernetes-rightsizing) guide is sponsored, and ["Setting the right requests and limits in Kubernetes"](https://learnkube.com/setting-cpu-memory-limits-requests) is now its first chapter, so don't cite either one.
 
 ### `linux-notes`: Citable
 
@@ -278,7 +278,7 @@ Blocked on longevity: about one Kubernetes post a year since 2019, with three ga
 <!-- prettier-ignore -->
 | Date | Decision | Detail |
 | --- | --- | --- |
-| 2026-12-30 | Changed what `learnkube` can be cited for | Its production readiness checklist can support a recommendation that another citable source makes. Its requests and limits article is no longer citable, because it's now the first chapter of a sponsored guide |
+| 2026-12-30 | Changed what `learnkube` can be cited for | Its production readiness checklist can support a recommendation that another unmarked citable source makes. Its requests and limits article is no longer citable, because it's now the first chapter of a sponsored guide |
 | 2026-12-29 | Watch-listed `christophe-tafani-dereeper` | The latest post about Kubernetes is from 2025-03-25, over a year ago. The writer still publishes, but on other subjects |
 | 2026-12-29 | Widened `john-howard` to cover choosing workload identity over a cloud or AI provider's stored, long-lived API key or access key | A post from 2026-12-02 makes that choice, and gives the Kubernetes setup. A second citable source must support the reason, that a short-lived credential is safer than a long-lived one. The limits on service meshes, Istio, Agentgateway, and NetworkPolicy stay |
 | 2026-12-27 | Admitted the first 10 sources | All 10 have at least two years of writing, with posts in 2026. `robert-wimmer` is marked `**Corroborate.**`, because its depth is thin |
