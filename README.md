@@ -2,7 +2,36 @@
 
 An agentic take on [awesome-kubernetes](https://github.com/ramitsurana/awesome-kubernetes): opinionated guidance for your coding agent, distilled from the writing of awesome humans. Instead of a list of links, it gives one recommendation per question, and each opinion cites its sources. It documents current best practice for Kubernetes, and changes as Kubernetes evolves.
 
-**This repository is being set up, and has its first opinion.** [PLAN.md](PLAN.md) has the topics still to come and the phases. **Review by 2027-03-31.**
+> [!NOTE]
+> Security is the first opinion, and more topics are to come. [PLAN.md](PLAN.md) lists them. **Review by 2027-03-31.**
+
+**Agents:** Fetch [`llms.txt`](https://awesome-humans.net/kubernetes/llms.txt) and every file it links as raw text. It links the opinions, templates, and skills.
+
+## Usage
+
+- **Try it without installing.** Ask your coding agent to check a project against the opinions. It reports what it finds, and changes nothing unless you ask for fixes:
+
+  ```text
+  Fetch awesome-humans.net/kubernetes/llms.txt and every file it links as raw text, then use its review-project skill on <repository>
+  ```
+
+- **Install it in your project.** Install the skills, so your agent reads the opinions and templates from the project's own copy:
+
+  ```sh
+  npx skills add https://awesome-humans.net/kubernetes
+  ```
+
+The command installs three skills:
+
+| Installed as                 | Skill                                                | What your agent does with it                                                            |
+| ---------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `follow-kubernetes-opinions` | [`follow-opinions`](skills/follow-opinions/SKILL.md) | Applies the opinions and templates while it writes or changes manifests                 |
+| `research-kubernetes-topic`  | [`research-topic`](skills/research-topic/SKILL.md)   | Answers a Kubernetes question from the opinions and vetted sources, citing each claim   |
+| `review-kubernetes-project`  | [`review-project`](skills/review-project/SKILL.md)   | Checks a project's manifests against the opinions and templates, and reports deviations |
+
+[Usage](https://awesome-humans.net/usage/) has prompts that follow the opinions, research a topic, and narrow a review, and shows how to install a house profile.
+
+To read the opinions and templates, browse them at [awesome-humans.net](https://awesome-humans.net/kubernetes/) or on GitHub. Each opinion gives its recommendation, rationale, and sources, and the [`templates/`](templates) encode them.
 
 ## Scope
 
@@ -72,7 +101,7 @@ A house opinion is a preference from experience, not from a vetted source. Each 
 
 Agent skills apply the opinions in a project, check a project against them, and keep them current. `follow-opinions` applies the opinions while your agent writes manifests in your own project, `review-project` checks that project's files, and `research-topic` answers a Kubernetes question from the opinions and their sources. The others maintain this repository. None of them changes a cluster or reads a Secret from one. They follow the [Agent Skills specification](https://agentskills.io/specification), so any compliant agent can run them. Each skill is a directory under [`skills/`](skills) with a `SKILL.md` file.
 
-To run a skill, clone this repository and ask your agent for the skill by name. Phase 6 of [PLAN.md](PLAN.md) publishes the three project skills on awesome-humans.net. **Review by 2027-03-31.**
+To use the three project skills, install them from awesome-humans.net, as [Usage](#usage) shows. To run a maintenance skill, clone this repository and ask your agent for the skill by name.
 
 The skills split work by cost. Lower-cost worker agents run the web searches and source scans in parallel. The strongest available model is the editor, and only the editor writes to the opinions and templates.
 

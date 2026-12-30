@@ -4,8 +4,8 @@ This repository defines opinionated best practices for Kubernetes. This file tel
 
 ## What this repository is
 
-- **The source of truth for "what good looks like" on Kubernetes.** Each topic has one file under `opinions/`, and [README.md: Scope](README.md#scope) indexes them. Each opinion says whether it's for people deploying apps or people running clusters.
-- **Copy-paste-ready template files** under `templates/` that encode those opinions.
+- **The source of truth for "what good looks like" on Kubernetes.** Each topic has one file under [`opinions/`](opinions), and [README.md: Scope](README.md#scope) indexes them. Each opinion says whether it's for people deploying apps or people running clusters.
+- **Copy-paste-ready template files** under [`templates/`](templates) that encode those opinions.
 - **Skills that keep it current,** under [`skills/`](skills). Every resource records when it was last reviewed.
 
 The repository is **LLM- and agent-agnostic**. Skills follow the [Agent Skills specification](https://agentskills.io/specification), and nothing here assumes a specific agent.
@@ -14,7 +14,7 @@ The repository is **LLM- and agent-agnostic**. Skills follow the [Agent Skills s
 
 Skills live at the specification's canonical path, `skills/<name>/SKILL.md`. Read and follow them from there. If your harness only discovers skills in a directory of its own, symlink that directory to `skills/` locally and keep the link out of git. Don't restructure the repository to suit a harness.
 
-**The repository is being set up.** [PLAN.md](PLAN.md) has the phases. Until each one lands, the directories, skills, and files it adds are named in backticks, not linked. The skills, the first opinion, and its template are here. **Review by 2027-03-31.**
+**Most topics have no opinion yet.** Security is the first, and [PLAN.md](PLAN.md) lists the topics to come. **Review by 2027-03-31.**
 
 ## Using this repository as a reference
 
