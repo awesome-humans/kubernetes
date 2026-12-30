@@ -9,7 +9,7 @@ sources:
 
 **Question:** How should somebody deploying an app run it so that it stays up through rollouts, node drains, and its own failures?
 
-This topic is for people deploying apps. Run at least two replicas in a [Deployment](https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/). Give each container a readiness probe, handle SIGTERM, and delay it with a `preStop` sleep. Check that each rollout succeeded, and set a disruption budget that always leaves room for a drain. Let the scheduler's defaults prefer separate nodes and zones, and add a spread entry for nodes when the cluster has no zone labels at all. Leave out the liveness probe unless the app can hang in a way that only a restart fixes.
+This topic is for people deploying apps. Run at least two replicas in a [Deployment](https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/). Give each container a readiness probe, handle SIGTERM, and delay it with a `preStop` sleep. Check that each rollout succeeded, and set a disruption budget that leaves room for a drain, except while a rollout is stalled with 4 or more replicas. Let the scheduler's defaults prefer separate nodes and zones, and add a spread entry for nodes when the cluster has no zone labels at all. Leave out the liveness probe unless the app can hang in a way that only a restart fixes.
 
 Every field recommended here is stable in Kubernetes 1.35 to 1.38. [Feature stages](#feature-stages) has the detail, and [What was checked](#what-was-checked) says which claims are untested.
 
@@ -193,6 +193,8 @@ The kubelet also runs the hook when a liveness or startup probe fails ([Kubernet
 
 **A failed rollout keeps most of the old Pods, but not always all of them.** The Deployment can take down as many as `maxUnavailable` allows before the new Pods are ready, and the default of 25% rounds down. With 2 or 3 replicas that's none, so every old Pod stays. With 4 replicas, 3 stay. With 8, 6 stay. The real Deployment controller gave these counts, as [What was checked](#what-was-checked) describes. The rest stay down until someone fixes or reverts the rollout.
 
+**With 4 or more replicas, a stalled rollout can also block a drain.** The missing Pods use up the [disruption budget](#disruption-budgets), so no old Pod can be evicted until the rollout is fixed or reverted. That's another reason for the pipeline to catch the failure.
+
 **Leave the rollout settings at their defaults.** `maxUnavailable` and `maxSurge` are both 25%. The first rounds down, and the second rounds up, so a Deployment with two or three replicas already adds a Pod before it removes one. From the fourth replica, up to a quarter of the Pods can be missing during a rollout ([Kubernetes: Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment)).
 
 `kubernetes-blog` warns against "setting default values that are already handled by Kubernetes" ([Kubernetes Blog: Kubernetes Configuration Good Practices](https://kubernetes.io/blog/2025/11/25/configuration-good-practices/), 2025-11-25). The `learnkube` checklist disagrees, and says that production manifests should set the rollout fields explicitly. The manifest above follows `kubernetes-blog`, because the checklist can't support a recommendation alone.
@@ -231,6 +233,8 @@ The kubelet also runs the hook when a liveness or startup probe fails ([Kubernet
 | `IfHealthyBudget`, the default, with crashing Pods   | Evictions fail with a 429 error until enough Pods are healthy           |
 
 The first two rows come from `kubernetes-docs` ([Kubernetes: Specifying a Disruption Budget for your Application](https://kubernetes.io/docs/tasks/run-application/configure-pdb/#specifying-a-poddisruptionbudget)). The last two were also tested, as [What was checked](#what-was-checked) describes.
+
+**The recommended budget can block a drain too, while a rollout is stalled.** With 4 or more replicas, the failed rollout has already taken down at least the one Pod that the budget allows. Evicting an old Pod then fails with a 429 error. `AlwaysAllow` still lets the new, unready Pods go. With 2 or 3 replicas, no old Pod is missing, so the budget still has room for one. The fix is to repair or revert the rollout, not to loosen the budget. The real controllers gave this result, and `kubectl drain` itself wasn't run.
 
 **A budget covers evictions only.** It doesn't limit a rollout, a scale-down, a deleted Pod, or a node that crashes. For one replica, skip the budget and accept a short outage, which is the first solution that `kubernetes-docs` gives.
 
@@ -436,25 +440,26 @@ None of these is an opinion yet, as of 2026-12-30:
 
 For the CronJob controller, three CronJobs ran every minute, with a last run set to three hours before. One had no `startingDeadlineSeconds`, one had 200, and one had 10800, whose window holds 180 schedules. Every version started one Job for each, for the most recent schedule. The first and the third also got the `TooManyMissedTimes` warning.
 
-**A failed rollout, on 2026-12-30.** The real Deployment and ReplicaSet controllers ran at the same four versions, with the default rollout settings. The test marked the first Pods ready by hand, changed the image, and left the new Pods unready until the progress deadline. Every version gave the same counts:
+**A failed rollout, on 2026-12-30.** The real Deployment, ReplicaSet, and disruption controllers ran at the same four versions, with the default rollout settings and the recommended budget. The test marked the first Pods ready by hand, changed the image, and left the new Pods unready until the progress deadline. It then sent a dry-run eviction for an old Pod and a new one. Every version gave the same results, and allowed the eviction of a new, unready Pod each time:
 
-| Replicas | Old Pods left, all available | New Pods, all unready |
-| -------- | ---------------------------- | --------------------- |
-| 1        | 1                            | 1                     |
-| 2        | 2                            | 1                     |
-| 3        | 3                            | 1                     |
-| 4        | 3                            | 2                     |
-| 8        | 6                            | 4                     |
-| 10       | 8                            | 5                     |
+| Replicas | Old Pods left, all available | New Pods, all unready | Evicting an old Pod |
+| -------- | ---------------------------- | --------------------- | ------------------- |
+| 1        | 1                            | 1                     | Allowed             |
+| 2        | 2                            | 1                     | Allowed             |
+| 3        | 3                            | 1                     | Allowed             |
+| 4        | 3                            | 2                     | Refused with 429    |
+| 8        | 6                            | 4                     | Refused with 429    |
+| 10       | 8                            | 5                     | Refused with 429    |
 
 **Untested, because the machine has no container runtime.** Nothing here ran a container, so these claims rest on their sources. Each needs a kind cluster:
 
-| Claim                                                         | What would test it                                                                      |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| The sleep prevents failed requests, and how long it has to be | Send steady traffic through a rollout, with several sleep lengths, and count the errors |
-| What a hook that uses the whole grace period leaves the app   | Log the time of SIGTERM in a container whose sleep equals its grace period              |
-| The hook delays a restart after a liveness failure            | Fail a liveness probe, and compare the restart time with and without the hook           |
-| The sidecar's start and stop order                            | Log both containers' start and stop times, with and without the startup probe           |
+| Claim                                                               | What would test it                                                                                        |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| The sleep prevents failed requests, and how long it has to be       | Send steady traffic through a rollout, with several sleep lengths, and count the errors                   |
+| What a hook that uses the whole grace period leaves the app         | Log the time of SIGTERM in a container whose sleep equals its grace period                                |
+| The hook delays a restart after a liveness failure                  | Fail a liveness probe, and compare the restart time with and without the hook                             |
+| `kubectl drain` waits for a stalled rollout with 4 or more replicas | Stall a rollout on a cluster of several nodes, drain a node that runs an old Pod, then revert the rollout |
+| The sidecar's start and stop order                                  | Log both containers' start and stop times, with and without the startup probe                             |
 
 **Advisories, checked 2026-12-30.** The topic recommends no tool besides Kubernetes and `kubectl`. The [official CVE feed](https://kubernetes.io/docs/reference/issues-security/official-cve-feed/) marks its latest three for Kubernetes itself as fixed:
 
@@ -489,7 +494,7 @@ The maintainer settled these on 2026-12-30:
 1. **A readiness probe can check a shared dependency, but only one that every request needs.** The citable sources support that much. The case against any check rests on `colin-breck` and Henning Jacobs, so it stays out of the opinion.
 2. **No liveness probe, unless a restart fixes a known hang.** `kubernetes-docs` supports it. Name the other view, which `kostis-kapelonis` and the `learnkube` checklist hold.
 3. **A `preStop` sleep goes in, and its length is a sample value.** The support is for why the delay is needed. Present 15 seconds as an example from `learnkube` to measure, never as a rule.
-4. **The disruption budget goes in the template.** An app that drops to one replica can still be drained, because `maxUnavailable: 1` allows it.
+4. **The disruption budget goes in the template.** An app that drops to one replica can still be drained, because `maxUnavailable: 1` allows it. The opinion has to say that a stalled rollout with 4 or more replicas uses up the budget, and can block a drain.
 5. **For Jobs, the only recommendation is that the work can run twice.** Describe the other fields as facts, and give no default for `concurrencyPolicy`.
 6. **`learnkube` is citable for how something works, after a check against `kubernetes-docs`.** Its [production checklist](https://learnkube.com/production-best-practices) can also support a recommendation that another unmarked citable source makes, but never alone, as its [source note](../AWESOME-HUMANS.md#learnkube-citable) says. `kubernetes-docs` and `kubernetes-blog` count as one other source.
 7. **Spreading relies on the scheduler's defaults.** Add the node entry in a cluster with no zone labels at all. A reader who can't list the nodes keeps the defaults, and can ask the operator. The template has no entries. For a cluster where only some nodes have the label, keeping the defaults is unsupported, so neither the opinion nor the template's comment can recommend it. Both give the `kubernetes-docs` advice for that case, and the opinion says what the choice trades.
