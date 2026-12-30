@@ -14,7 +14,7 @@ The repository is **LLM- and agent-agnostic**. Skills follow the [Agent Skills s
 
 Skills live at the specification's canonical path, `skills/<name>/SKILL.md`. Read and follow them from there. If your harness only discovers skills in a directory of its own, symlink that directory to `skills/` locally and keep the link out of git. Don't restructure the repository to suit a harness.
 
-**Most topics have no opinion yet.** Security is the first, and [PLAN.md](PLAN.md) lists the topics to come. **Review by 2027-03-31.**
+**Most topics have no opinion yet.** Security is the first, and [PLAN.md](PLAN.md) lists the topics to come. Delete this note once the last one is resolved. **Review by 2027-03-31.**
 
 ## Using this repository as a reference
 

@@ -3,7 +3,7 @@
 An agentic take on [awesome-kubernetes](https://github.com/ramitsurana/awesome-kubernetes): opinionated guidance for your coding agent, distilled from the writing of awesome humans. Instead of a list of links, it gives one recommendation per question, and each opinion cites its sources. It documents current best practice for Kubernetes, and changes as Kubernetes evolves.
 
 > [!NOTE]
-> Security is the first opinion, and more topics are to come. [PLAN.md](PLAN.md) lists them. **Review by 2027-03-31.**
+> Security is the first opinion. [PLAN.md](PLAN.md) lists the topics to come, and this note goes once the last one is resolved. **Review by 2027-03-31.**
 
 **Agents:** Fetch [`llms.txt`](https://awesome-humans.net/kubernetes/llms.txt) and every file it links as raw text. It links the opinions, templates, and skills.
 
@@ -21,7 +21,7 @@ An agentic take on [awesome-kubernetes](https://github.com/ramitsurana/awesome-k
   npx skills add https://awesome-humans.net/kubernetes
   ```
 
-The command installs three skills:
+The command asks which of these three skills to install. Keep `follow-kubernetes-opinions` selected, because it holds the opinions and templates the other two read.
 
 | Installed as                 | Skill                                                | What your agent does with it                                                            |
 | ---------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------- |

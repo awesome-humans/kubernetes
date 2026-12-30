@@ -65,7 +65,7 @@ Add another candidate only when it fills a gap or replaces one.
    - **The checks:** done in [#16](https://github.com/awesome-humans/kubernetes/pull/16). They fail on a missing directory again, and [agents/checks.md](agents/checks.md#template-checks) describes the new template checks.
    - **The harvest reminder:** done. It runs monthly.
    - **Go live:** done in [website#284](https://github.com/awesome-humans/website/pull/284). It set the status to `live`, and published the three project skills.
-   - **The skill links:** done in this pull request. The three project skills link `llms.txt`, and `research-topic` gives the research index's address in backticks, because the site has no such page when no topic is saved.
+   - **The skill links:** done in [#18](https://github.com/awesome-humans/kubernetes/pull/18). The three project skills link `llms.txt`, and `research-topic` gives the research index's address in backticks, because the site has no such page when no topic is saved.
 7. **Next: the other five app topics,** at most two open at a time. Configuration compares Helm and Kustomize, says when each one fits if a citable source supports it, and decides whether a chart template follows.
 8. **The cluster topics.** Check their sources again, then write them, starting with upgrades.
    - **External secret stores:** compare the tools that connect one to a cluster, from the comparison that [research/security.md](research/security.md#external-secret-stores) holds.
