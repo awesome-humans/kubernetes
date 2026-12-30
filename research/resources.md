@@ -302,7 +302,7 @@ It's stable only in 1.38, so don't depend on it while you support an older versi
 **Ask the operator whether the namespace has either one, or run `kubectl describe limitrange,resourcequota`.** Both change or refuse Pods that the manifest gets right:
 
 - **A LimitRange can add the CPU limit that you left out.** With a default CPU limit of 500m, a Pod with only a 250m request got the 500m limit, and a Pod that requested 700m was refused (tested). A container maximum with no default does the same, because Kubernetes uses the maximum as the default ([Kubernetes: Configure Minimum and Maximum CPU Constraints for a Namespace](https://kubernetes.io/docs/tasks/administer-cluster/manage-resources/cpu-constraint-namespace/#create-a-limitrange-and-a-pod), `kubernetes-docs`, and tested).
-- **If a LimitRange adds one, ask the operator to remove both `default.cpu` and `max.cpu`.** If either has to stay, setting your own limit only replaces a number that you didn't choose. That's a workaround, not a third exception. All of this advice is unsupported.
+- **If a LimitRange adds one, ask the operator to remove both `default.cpu` and `max.cpu`.** If the namespace also has a quota on `limits.cpu`, that quota has to change to `requests.cpu` first. Otherwise, it refuses every new Pod that relied on the added limit, in this app and any other (tested). If either has to stay, setting your own limit only replaces a number that you didn't choose. That's a workaround, not a third exception. All of this advice is unsupported.
 - **A ResourceQuota on `limits.cpu` refuses a Pod without a CPU limit** (tested). A quota on `requests.cpu` doesn't have that effect, so ask the operator for that one instead. That request is this topic's suggestion.
 - **Under that quota, the limit has to be at least the request, and the app's extra Pods have to fit the free quota.** Pods already running with that limit are in the quota's used figure, so only the ones to come count. For example, a Pod whose app container and sidecar each have a 250m limit counts as 500m (tested). With 2 Pods running, `maxReplicas: 10`, and 3 extra Pods in a rollout, 11 more need 5.5 CPUs free. That sum is this topic's arithmetic. If they don't fit, the ways out are a lower `maxReplicas` or a larger quota.
 - **An ordinary init container adds to that count only when it outweighs the containers that run later.** A quota charges the higher of two values: the app containers plus the sidecars, or the largest init container plus the sidecars listed before it ([Kubernetes: Effective Pod requests and limits](https://kubernetes.io/docs/concepts/resource-management/effective-pod-requests-limits/#calculating-effective-requests-and-limits), `kubernetes-docs`, and tested).
@@ -375,22 +375,24 @@ spec: # No replicas, because the HorizontalPodAutoscaler sets the count
 
 The API servers came from envtest, through controller-runtime 0.25.3, at the versions that `just dry-run-templates` uses. All four ran on one machine, on free ports, and were stopped afterwards. This machine has no container runtime, so nothing ran in a Pod.
 
-| Check                                                                                  | 1.35.0        | 1.36.2        | 1.37.0        | 1.38.0        |
-| -------------------------------------------------------------------------------------- | ------------- | ------------- | ------------- | ------------- |
-| The Deployment and the HPA, strict server-side dry run                                 | Passed        | Passed        | Passed        | Passed        |
-| The VPA, with the project's resource definition                                        | Passed        | Passed        | Passed        | Passed        |
-| The Go fragment, inside a whole Pod                                                    | Passed        | Passed        | Passed        | Passed        |
-| The Pod below, with a memory limit under its request                                   | Refused       | Refused       | Refused       | Refused       |
-| A Pod with a sidecar or init container that has no CPU limit, in place of `Guaranteed` | `Burstable`   | `Burstable`   | `Burstable`   | `Burstable`   |
-| A container maximum in a LimitRange, with no default, added as the CPU limit           | Added         | Added         | Added         | Added         |
-| Quota charge for seven Pods with init containers and sidecars                          | As documented | As documented | As documented | As documented |
-| The HPA as `autoscaling/v2beta2`                                                       | Refused       | Refused       | Refused       | Refused       |
-| An HPA with `minReplicas: 0` on CPU                                                    | Refused       | Refused       | Refused       | Refused       |
-| An HPA with `minReplicas: 0` on an external metric                                     | Refused       | Refused       | Accepted      | Accepted      |
-| An HPA with `tolerance`                                                                | Accepted      | Accepted      | Accepted      | Accepted      |
-| Pod-level resources                                                                    | Accepted      | Accepted      | Accepted      | Accepted      |
-| Resizing a container through the subresource                                           | Accepted      | Accepted      | Accepted      | Accepted      |
-| Resizing Pod-level resources through the subresource                                   | Refused       | Accepted      | Accepted      | Accepted      |
+| Check                                                                                       | 1.35.0        | 1.36.2        | 1.37.0        | 1.38.0        |
+| ------------------------------------------------------------------------------------------- | ------------- | ------------- | ------------- | ------------- |
+| The Deployment and the HPA, strict server-side dry run                                      | Passed        | Passed        | Passed        | Passed        |
+| The VPA, with the project's resource definition                                             | Passed        | Passed        | Passed        | Passed        |
+| The Go fragment, inside a whole Pod                                                         | Passed        | Passed        | Passed        | Passed        |
+| The Pod below, with a memory limit under its request                                        | Refused       | Refused       | Refused       | Refused       |
+| A Pod with a sidecar or init container that has no CPU limit, in place of `Guaranteed`      | `Burstable`   | `Burstable`   | `Burstable`   | `Burstable`   |
+| A container maximum in a LimitRange, with no default, added as the CPU limit                | Added         | Added         | Added         | Added         |
+| A Pod without a CPU limit, once a LimitRange default is gone and a `limits.cpu` quota stays | Refused       | Refused       | Refused       | Refused       |
+| The same Pod, with the quota on `requests.cpu` instead                                      | Accepted      | Accepted      | Accepted      | Accepted      |
+| Quota charge for seven Pods with init containers and sidecars                               | As documented | As documented | As documented | As documented |
+| The HPA as `autoscaling/v2beta2`                                                            | Refused       | Refused       | Refused       | Refused       |
+| An HPA with `minReplicas: 0` on CPU                                                         | Refused       | Refused       | Refused       | Refused       |
+| An HPA with `minReplicas: 0` on an external metric                                          | Refused       | Refused       | Accepted      | Accepted      |
+| An HPA with `tolerance`                                                                     | Accepted      | Accepted      | Accepted      | Accepted      |
+| Pod-level resources                                                                         | Accepted      | Accepted      | Accepted      | Accepted      |
+| Resizing a container through the subresource                                                | Accepted      | Accepted      | Accepted      | Accepted      |
+| Resizing Pod-level resources through the subresource                                        | Refused       | Accepted      | Accepted      | Accepted      |
 
 The two resize rows used a made-up node with no kubelet, so they show only that the API accepts the change. For the last one, the node also had to declare the feature in its status. The quota checks started from a status that the test wrote, because envtest runs no controllers. The API server then added each Pod's charge itself. With a 300m app container and a 200m sidecar:
 
