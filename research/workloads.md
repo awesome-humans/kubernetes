@@ -24,18 +24,18 @@ These subjects belong to other topics:
 
 `kubernetes-docs`, `kubernetes-blog`, `learnkube`, `kostis-kapelonis`, and `denis-germain` are all citable. `kubernetes-docs` and `kubernetes-blog` come from the same project, so they count as one voice below.
 
-| Rank | Recommendation                                                   | Support                                                | Suits     |
-| ---- | ---------------------------------------------------------------- | ------------------------------------------------------ | --------- |
-| 1    | A readiness probe on every container that serves traffic         | `kubernetes-docs`, `learnkube`, `kostis-kapelonis`     | Most apps |
-| 2    | Handle SIGTERM, with a 15-second `preStop` sleep before it       | `learnkube` for the sleep, `kubernetes-docs` for how   | Most apps |
-| 3    | At least two replicas, spread by preference                      | `kubernetes-docs`, `learnkube`                         | Most apps |
-| 4    | A budget with `maxUnavailable: 1` and `AlwaysAllow`              | `kubernetes-docs`, and `learnkube` for having a budget | Most apps |
-| 5    | `maxUnavailable: 0` in the rollout, and a pipeline that waits    | `learnkube`, `kubernetes-docs` for how                 | Most apps |
-| 6    | No liveness probe unless a restart fixes a known hang            | `kubernetes-docs`, against `kostis-kapelonis`          | Every app |
-| 7    | A Deployment, unless the app needs identity or finishes          | `kubernetes-docs`                                      | Every app |
-| 8    | A native sidecar with a startup probe for a helper the app needs | `denis-germain`, `kubernetes-docs`, `kubernetes-blog`  | Some apps |
-| 9    | Deadlines, a time zone, and idempotent work for scheduled Jobs   | `kubernetes-docs`                                      | Some apps |
-| 10   | A small selector that never changes                              | `kubernetes-docs`                                      | Every app |
+| Rank | Recommendation                                                     | Support                                                                 | Suits     |
+| ---- | ------------------------------------------------------------------ | ----------------------------------------------------------------------- | --------- |
+| 1    | A readiness probe on every container that serves traffic           | `kubernetes-docs`, `learnkube`, `kostis-kapelonis`                      | Most apps |
+| 2    | Handle SIGTERM, with a 15-second `preStop` sleep before it         | `learnkube` for the sleep, `kubernetes-docs` for how                    | Most apps |
+| 3    | At least two replicas, spread by preference                        | `kubernetes-docs`, `learnkube`                                          | Most apps |
+| 4    | A budget with `maxUnavailable: 1` and `AlwaysAllow`                | `kubernetes-docs`, and `learnkube` for having a budget                  | Most apps |
+| 5    | `maxUnavailable: 0` in the rollout, and a pipeline that waits      | `learnkube`, `kubernetes-docs` for how                                  | Most apps |
+| 6    | No liveness probe unless a restart fixes a known hang              | `kubernetes-docs`, against `kostis-kapelonis`                           | Every app |
+| 7    | A Deployment, unless the app needs identity or finishes            | `kubernetes-docs`                                                       | Every app |
+| 8    | A native sidecar with a startup probe for a helper the app needs   | `denis-germain`, `kubernetes-docs`, `kubernetes-blog`                   | Some apps |
+| 9    | Idempotent work for scheduled Jobs, then deadlines and a time zone | `kubernetes-docs` for idempotent work. The settings are **unsupported** | Some apps |
+| 10   | A small selector that never changes                                | `kubernetes-docs`                                                       | Every app |
 
 ## The manifest
 
