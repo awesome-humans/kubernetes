@@ -24,7 +24,7 @@ These sources in [AWESOME-HUMANS.md](AWESOME-HUMANS.md) are expected to support 
 | ---------------------- | -------- | ---------------------------------------------------- |
 | Security               | Apps     | `rory-mccune`, `learnkube`                           |
 | Workloads              | Apps     | `learnkube`, `kostis-kapelonis`                      |
-| Resources              | Apps     | `learnkube`, `kubernetes-blog`                       |
+| Resources              | Apps     | `kubernetes-blog`, `learnkube`                       |
 | Networking             | Apps     | `john-howard`, `rory-mccune`, `learnkube`            |
 | Configuration          | Apps     | `brian-grant`, `john-howard`, `kostis-kapelonis`     |
 | CI                     | Apps     | `kostis-kapelonis`, `brian-grant`, `learnkube`       |
