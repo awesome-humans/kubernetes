@@ -29,7 +29,7 @@ No source ranks these, so the order is a judgement that rests on this topic's ow
 **How this topic uses `learnkube`.** [The roster note](../AWESOME-HUMANS.md#learnkube-citable) sets this rule, as of 2026-12-30:
 
 - It's citable for how something works, after a check against `kubernetes-docs`.
-- Its [production readiness checklist](https://learnkube.com/production-best-practices) can also support a recommendation that another unmarked citable source makes, but never alone. `kubernetes-docs` and `kubernetes-blog` count as one other source. None of the sources cited here is marked.
+- Its [production readiness checklist](https://learnkube.com/production-best-practices) can also support a recommendation that another unmarked citable source makes, but never alone. This topic counts `kubernetes-docs` and `kubernetes-blog` as one other source, which is its own reading, and stricter than the note. None of the sources cited here is marked.
 - Its article on setting requests and limits is now part of a sponsored guide, so this topic doesn't cite it.
 
 ## Requests
@@ -77,9 +77,9 @@ Yes. [opinions/security.md](../opinions/security.md#memory-limit) gives the same
 | A limit above the request allows useful bursts | `kubernetes-docs`, in a task page ([Kubernetes: Assign Memory Resources to Containers and Pods](https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/#motivation-for-memory-requests-and-limits))                                  |
 | Equal for a database, a gap for a web app      | `learnkube`, in [an article from 2021](https://learnkube.com/kubernetes-autoscaling-strategies), to use nodes efficiently. It isn't the checklist, so it can't support a recommendation                                                                       |
 
-So `kubernetes-docs` disagrees with itself. The task page explains what a gap allows, and the checklist says what it risks. A gap is right when the operator overcommits memory on purpose, and the app tolerates eviction, such as a batch job that can restart. That exception is unsupported as a recommendation.
+So `kubernetes-docs` disagrees with itself. The task page explains what a gap allows, and the Kubernetes Security Checklist says what it risks. A gap is right when the operator overcommits memory on purpose, and the app tolerates eviction, such as a batch job that can restart. That exception is unsupported as a recommendation.
 
-The checklist also allows a limit "inferior to the request". The API refuses that: `must be less than or equal to memory limit` (tested on all four versions).
+The Kubernetes Security Checklist also allows a limit "inferior to the request". The API refuses that: `must be less than or equal to memory limit` (tested on all four versions).
 
 **This file's topic should hold the full rule,** because choosing the number, eviction, and runtimes all belong here. Security should keep one sentence, that a memory limit restricts what a compromised container can take from its node, and link here.
 
@@ -219,7 +219,7 @@ How many replicas an app needs at least belongs to the Workloads topic. Adding n
 
 ### Stabilisation
 
-**Keep the defaults until you've seen a problem.** No source recommends that, so it's unsupported, and it's this topic's judgement. An HPA scales up at once, and scales down to the highest count that it recommended in the last 300 seconds ([Kubernetes: Horizontal Pod Autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#default-behavior)). `learnkube`'s checklist recommends writing the scale-down settings out, and no other source does. That adds nothing unless the operator changed the default, because the window can be set for the whole cluster.
+**Keep the defaults until you've seen a problem.** No source recommends that, so it's unsupported, and it's this topic's judgement. By default, an HPA has no stabilisation window for scaling up, and adds at most 4 Pods or 100% of the current count every 15 seconds, whichever is more. It scales down to the highest count that it recommended in the last 300 seconds ([Kubernetes: Horizontal Pod Autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#default-behavior)). `learnkube`'s checklist recommends writing the scale-down settings out, and no other source does. That adds nothing unless the operator changed the default, because the window can be set for the whole cluster.
 
 - **If replicas come and go,** raise `behavior.scaleDown.stabilizationWindowSeconds`.
 - **If a scale-down removes too many at once,** add a `scaleDown` policy, because the default policy can remove every replica above the minimum in 15 seconds.
