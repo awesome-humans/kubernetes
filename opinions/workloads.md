@@ -44,18 +44,18 @@ Start from [templates/deployment/web.yaml](../templates/deployment/web.yaml), wh
 
 **Leave [`livenessProbe`](https://kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/) out unless the app can hang in a way that only a restart fixes.** Make the app exit on a fatal error instead. A process that crashes on its own does "not necessarily need a liveness probe", because the kubelet restarts it anyway ([Kubernetes: Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/#when-should-you-use-a-liveness-probe)). LearnKube's [production checklist](https://learnkube.com/production-best-practices) agrees that the app "should stop on serious errors". A bad liveness probe restarts containers under high load, which leaves more work for the other Pods ([Kubernetes: Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/#liveness-probe)).
 
-`kostis-kapelonis` and the same checklist disagree on leaving the probe out, and want health probes on every app.
+`kostis-kapelonis` and the same checklist disagree on leaving the probe out, and want health probes on every app. On endpoints, `kubernetes-docs` calls sharing one between both probes "a common pattern" ([Kubernetes: Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/#when-should-you-use-a-liveness-probe)). Sharing doesn't fit this opinion, because the readiness probe may check a dependency and the liveness probe never should.
 
 When an app does need one:
 
 - **Never check a dependency in it.** When three services check a slow fourth one this way, Kubernetes restarts all four, although only one has a fault ([Kostis Kapelonis: Kubernetes deployment anti-patterns - part 3](https://octopus.com/blog/kubernetes-antipatterns-3)).
 - **Give it an endpoint of its own.** `kostis-kapelonis` lists sharing one with the readiness probe as a pitfall ([Kostis Kapelonis: Kubernetes deployment anti-patterns - part 3](https://octopus.com/blog/kubernetes-antipatterns-3)).
-- **Make readiness fail first,** so that the Pod stops getting traffic before it restarts. A higher `failureThreshold` does that ([Kubernetes: Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/#when-should-you-use-a-liveness-probe)).
+- **Make readiness fail too, and first.** Any fault that fails liveness must also fail readiness, or the Pod keeps getting traffic until it restarts. Only then does a higher `failureThreshold` on liveness help, by making the Pod not ready for a time before the restart ([Kubernetes: Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/#when-should-you-use-a-liveness-probe)).
 - **Add a [`startupProbe`](https://kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/) on the same endpoint when the app starts slowly.** Slowly means longer than `initialDelaySeconds + failureThreshold × periodSeconds`, which is 30 seconds with the defaults. The other probes wait until it succeeds ([Kubernetes: Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/#when-should-you-use-a-startup-probe)). A startup probe that fails restarts the container, so a limit set too low creates a crash loop.
 
-To check the order, compare two times. Liveness can fail as soon as `periodSeconds` × (`failureThreshold` − 1) after a hang. When `timeoutSeconds` is no longer than `periodSeconds`, readiness can fail as late as `periodSeconds` × `failureThreshold` + `timeoutSeconds`. Keep the first above the second. Both follow from the kubelet's [probe loop](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/kubelet/prober/worker.go#L191-L212) and [failure count](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/kubelet/prober/probe_result.go#L85-L96).
+To check the order for a fault that fails both endpoints, such as a full hang, compare two times. Liveness can fail as soon as `periodSeconds` × (`failureThreshold` − 1) after the fault. When `timeoutSeconds` is no longer than `periodSeconds`, readiness can fail as late as `periodSeconds` × `failureThreshold` + `timeoutSeconds`. Keep the first above the second. Both follow from the kubelet's [probe loop](https://github.com/kubernetes/kubernetes/blob/bc998a1c03da86cbfa27d4904077a94ac827033f/pkg/kubelet/prober/worker.go#L191-L212) and [failure count](https://github.com/kubernetes/kubernetes/blob/bc998a1c03da86cbfa27d4904077a94ac827033f/pkg/kubelet/prober/probe_result.go#L85-L96).
 
-With this fragment of a container beside the template's readiness probe, that's 50 seconds for liveness and 17 for readiness:
+With this fragment of a container beside the template's readiness probe, a full hang gives 50 seconds for liveness and 17 for readiness:
 
 ```yaml
 livenessProbe:
@@ -193,7 +193,7 @@ That's the only recommendation here for Jobs and CronJobs. This table says what 
 
 ## Coming next
 
-**`matchLabelKeys: [pod-template-hash]` in a spread constraint is beta in 1.35 to 1.38 as of 2026-12-30, not yet an opinion.** An entry otherwise counts the old version's Pods too, so a rollout skews the spread. With the field, it counts only the new version's. A cluster can turn the field off. This note ends when the field is stable. **Review by 2027-04-30.**
+**[`matchLabelKeys: [pod-template-hash]`](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#spread-constraint-definition) in a spread constraint is beta in 1.35 to 1.38 as of 2026-12-30, not yet an opinion.** An entry otherwise counts the old version's Pods too, so a rollout skews the spread. With the field, it counts only the new version's. A cluster can turn the field off. This note ends when the field is stable. **Review by 2027-04-30.**
 
 ## What was tested
 
@@ -221,7 +221,7 @@ That's the only recommendation here for Jobs and CronJobs. This table says what 
 
 ## Sources
 
-- **`kubernetes-docs`:** every section.
+- **`kubernetes-docs`:** every section. It also describes one endpoint shared by the liveness and readiness probes as a common pattern, which this opinion doesn't follow.
 - **`kubernetes-blog`:** rollout defaults, the eviction policy for unhealthy Pods, and sidecars.
 - **`kostis-kapelonis`:** readiness probes, dependencies in a liveness probe, a separate endpoint for it, and checking that a rollout succeeded. Also the opposing view on leaving liveness out.
 - **`denis-germain`:** the startup probe on a sidecar.
