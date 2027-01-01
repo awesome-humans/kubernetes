@@ -38,13 +38,13 @@ Start from [templates/deployment/web.yaml](../templates/deployment/web.yaml), wh
 
 - **Give the probe its own endpoint, with a small response.** `kubernetes-docs` recommends "dedicated health check endpoints that return a minimal response body" ([Kubernetes: Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/#http-probes-redirects)).
 - **Check a dependency only when every request needs it.** The probe then avoids "directing traffic to Pods that can only respond with error messages" ([Kubernetes: Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/#when-should-you-use-a-readiness-probe)).
-- **Raise `timeoutSeconds` from its default of 1 second** if the endpoint can be slower than that under load.
+- **`timeoutSeconds` is 1 by default,** so a response that takes longer than a second counts as a failure ([Kubernetes: Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/#configure-probes)).
 
 ### Liveness and startup probes
 
-**Leave [`livenessProbe`](https://kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/) out unless the app can hang in a way that only a restart fixes.** Make the app exit on a fatal error instead. A process that crashes on its own does "not necessarily need a liveness probe", because the kubelet restarts it anyway ([Kubernetes: Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/#when-should-you-use-a-liveness-probe)). A bad one restarts containers under high load, which leaves more work for the other Pods ([Kubernetes: Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/#liveness-probe)).
+**Leave [`livenessProbe`](https://kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/) out unless the app can hang in a way that only a restart fixes.** Make the app exit on a fatal error instead. A process that crashes on its own does "not necessarily need a liveness probe", because the kubelet restarts it anyway ([Kubernetes: Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/#when-should-you-use-a-liveness-probe)). LearnKube's [production checklist](https://learnkube.com/production-best-practices) agrees that the app "should stop on serious errors". A bad liveness probe restarts containers under high load, which leaves more work for the other Pods ([Kubernetes: Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/#liveness-probe)).
 
-`kostis-kapelonis` and LearnKube's [production checklist](https://learnkube.com/production-best-practices) disagree, and want health probes on every app.
+`kostis-kapelonis` and the same checklist disagree on leaving the probe out, and want health probes on every app.
 
 When an app does need one:
 
@@ -74,13 +74,13 @@ startupProbe:
 
 ### Graceful shutdown
 
-**Handle SIGTERM in the app.** Finish the requests in progress, close connections, and exit before the grace period ends ([Kubernetes: Termination of Pods](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/#pod-termination-flow)). The signal goes to process 1. With the shell form of `CMD` or `ENTRYPOINT`, that's the shell and not the app, so use the exec form ([LearnKube: Kubernetes production readiness checklist](https://learnkube.com/production-best-practices)).
+**Handle SIGTERM in the app.** Finish the requests in progress, close connections, and exit before the grace period ends ([Kubernetes: Termination of Pods](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/#pod-termination-flow)). The signal goes to process 1. With the shell form of `CMD` or `ENTRYPOINT`, that's the shell and not the app ([LearnKube: Kubernetes production readiness checklist](https://learnkube.com/production-best-practices)).
 
-**Add a [`preStop`](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/) hook with the built-in `sleep` action to each container that serves traffic.** The app then keeps serving while its endpoints are removed. The kubelet starts to stop the Pod at the same time as the control plane updates its endpoints ([Kubernetes: Termination of Pods](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/#pod-termination-flow)). Nothing waits for each proxy to catch up, so a Pod that exits at once can still be sent requests ([LearnKube: Graceful shutdown in Kubernetes](https://learnkube.com/graceful-shutdown)).
+**Add a [`preStop`](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/) sleep to each container that serves traffic.** The app then keeps serving while its endpoints are removed. The kubelet starts to stop the Pod at the same time as the control plane updates its endpoints ([Kubernetes: Termination of Pods](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/#pod-termination-flow)). Nothing waits for each proxy to catch up, so a Pod that exits at once can still be sent requests ([LearnKube: Graceful shutdown in Kubernetes](https://learnkube.com/graceful-shutdown)).
 
 - **Measure how long the sleep has to be.** The template's 15 seconds is a sample value, from an example in LearnKube's article. The right length depends on the cluster's proxies and load balancers, so test it under load.
 - **Count the sleep in [`terminationGracePeriodSeconds`](https://kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/).** The countdown starts before the hook ([Kubernetes: Container Lifecycle Hooks](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/#container-hooks)). The default of 30 seconds leaves the app 15 after a 15-second sleep, so raise it when the slowest request takes longer.
-- **Use `sleep.seconds`, not an `exec` hook that runs `sleep`.** The action needs no `sleep` binary in the image ([Kubernetes Enhancement Proposal 3960: Pod lifecycle sleep action](https://www.kubernetes.dev/resources/keps/3960/)).
+- **The template uses the built-in `sleep` action,** which needs no `sleep` binary in the image ([Kubernetes Enhancement Proposal 3960: Pod lifecycle sleep action](https://www.kubernetes.dev/resources/keps/3960/)). [security.md](security.md#images) recommends an image without a shell or debugging tools.
 
 The kubelet also runs the hook when a liveness or startup probe fails, so the sleep delays that restart too ([Kubernetes: Container Lifecycle Hooks](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/#container-hooks)).
 
@@ -120,7 +120,7 @@ The kubelet also runs the hook when a liveness or startup probe fails, so the sl
 
 **The recommended budget can still block a drain while a Deployment's rollout is stalled with 4 or more replicas.** The rollout has already taken down at least the one Pod that the budget allows, so evicting a healthy old Pod fails. With 2 or 3 replicas, no old Pod is missing, and the budget still has room for one. Unready Pods can go in both cases.
 
-**A budget covers evictions only.** It doesn't limit a rollout, a deleted Pod, or a node that crashes ([Kubernetes: Disruptions](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/#pod-disruption-budgets)). An app with one replica can go without a budget, and accept a short outage.
+**A budget covers evictions only.** It doesn't limit a rollout, a deleted Pod, or a node that crashes ([Kubernetes: Disruptions](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/#pod-disruption-budgets)). An app with one replica can go without a budget, and accept a short outage ([Kubernetes: Specifying a Disruption Budget for your Application](https://kubernetes.io/docs/tasks/run-application/configure-pdb/#think-about-how-your-application-reacts-to-disruptions)).
 
 ### Spreading
 
@@ -199,13 +199,13 @@ That's the only recommendation here for Jobs and CronJobs. This table says what 
 
 **The manifests, on 2027-01-01,** on API servers for 1.35.0, 1.36.2, 1.37.0, and 1.38.0. The template passed a strict server-side dry run, and so did each fragment here inside the template's Deployment. The spread entry also passed with `matchLabelKeys`.
 
-**Spreading, on 2026-12-30,** with the real scheduler for each version, two replicas, and nodes with no kubelet. Each case ran six times, and every version gave the same results:
+**Spreading, on 2026-12-30,** with the real scheduler at 1.35.12, 1.36.8, 1.37.4, and 1.38.0. Each case placed two replicas on nodes with no kubelet. Each case ran six times, and every version gave the same results:
 
 - **No entry:** the replicas were on separate nodes every time, and in separate zones when every node had a zone label.
 - **Only a node entry, in a cluster with zones:** the replicas shared a zone four times of six.
 - **A node entry and a zone entry, where no node had a zone label:** both replicas were on one node every time.
 
-**A stalled rollout, on 2026-12-30,** with the real Deployment and disruption controllers, the default rollout settings, and the recommended budget. Every version gave the same results. A StatefulSet wasn't tested.
+**A stalled rollout, on 2026-12-30,** with the real Deployment and disruption controllers at the same four versions as the scheduler, the default rollout settings, and the recommended budget. Every version gave the same results. A StatefulSet wasn't tested.
 
 | Replicas | Old Pods left | Evicting a healthy old Pod |
 | -------- | ------------- | -------------------------- |
@@ -215,7 +215,7 @@ That's the only recommendation here for Jobs and CronJobs. This table says what 
 | 8        | 6             | Refused                    |
 | 10       | 8             | Refused                    |
 
-**Evictions, on 2026-12-30.** When two budgets matched one Pod, the API server refused to evict it, although each budget allowed one. With `maxUnavailable: 0`, it refused to evict a healthy old Pod until a rollout's extra Pod was healthy.
+**Evictions, on 2026-12-30.** When two budgets matched one Pod, the API servers that ran the manifests refused to evict it, although each budget allowed one. With `maxUnavailable: 0` and the same controllers as the stalled rollout, the API server refused to evict a healthy old Pod until a rollout's extra Pod was healthy.
 
 **Untested, because no container ran:** whether the sleep prevents failed requests and how long it has to be, the delay it adds to a restart, the sidecar's start and stop order, and `kubectl drain` itself.
 
