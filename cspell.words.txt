@@ -21,6 +21,7 @@ GOMEMLIMIT
 gomod
 Greptile
 gsub
+Henning
 ITNEXT
 Jsonnet
 Kapelonis
@@ -33,6 +34,7 @@ Learnk
 learnkube
 lifecycles
 Liveness
+livez
 llms
 lookups
 lycheecache
@@ -46,6 +48,7 @@ openpgp
 overcommits
 paywalled
 Plžík
+readyz
 relatime
 RLENGTH
 Robusta
