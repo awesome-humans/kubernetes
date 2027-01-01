@@ -19,6 +19,7 @@ gofmt
 gomod
 Greptile
 gsub
+Henning
 ITNEXT
 Jsonnet
 Kapelonis
@@ -31,6 +32,7 @@ Learnk
 learnkube
 lifecycles
 Liveness
+livez
 llms
 lookups
 lycheecache
@@ -41,6 +43,7 @@ Melcher
 netexec
 openpgp
 paywalled
+readyz
 relatime
 RLENGTH
 Rochniak
