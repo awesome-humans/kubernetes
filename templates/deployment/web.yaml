@@ -1,4 +1,4 @@
-# awesome-humans/kubernetes template | targets: kubernetes-1.38 | last-reviewed: 2026-12-28 | sources: kubernetes-docs, rory-mccune
+# awesome-humans/kubernetes template | targets: kubernetes-1.38 | last-reviewed: 2026-12-28 | sources: kostis-kapelonis, kubernetes-blog, kubernetes-docs, learnkube, rory-mccune
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -26,12 +26,28 @@ spec:
         runAsGroup: 10001 # Sample value
         seccompProfile:
           type: RuntimeDefault
+      # When every node has a zone label, the scheduler's defaults prefer separate nodes and zones.
+      # When no node has one, add a topologySpreadConstraints entry: maxSkew 1, topologyKey
+      # kubernetes.io/hostname, whenUnsatisfiable ScheduleAnyway, and a labelSelector with the labels
+      # above. When only some nodes have one, read
+      # https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#internal-default-constraints
+      # An entry replaces any default constraints that the cluster's operator set, so ask them first.
       containers:
         - name: web
           image: registry.example.com/web # kustomization.yaml adds the digest, so never apply this file alone
           ports:
             - name: http
               containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /readyz # Sample value
+              port: http
+            periodSeconds: 5 # Sample value
+            timeoutSeconds: 2 # Sample value
+          lifecycle:
+            preStop:
+              sleep: # Keeps the app serving while its endpoints are removed
+                seconds: 15 # Sample value: measure it, and keep it well under the 30-second grace period
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -55,6 +71,17 @@ spec:
         - name: database
           secret:
             secretName: web-database # Create this Secret outside Git
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: web
+spec:
+  maxUnavailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow # A drain doesn't wait for a crashing Pod to recover
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
 ---
 apiVersion: v1
 kind: Service

@@ -1,7 +1,6 @@
 # The kube-linter checks for just lint-templates: its default set, without the ones excluded here.
 checks:
   exclude:
-    # Where an app's Pods run belongs to the Workloads opinion, which isn't written yet, so no
-    # source supports adding anti-affinity to the template. Remove this once it is.
-    # Review by 2027-03-31.
+    # The check accepts only podAntiAffinity, and opinions/workloads.md relies on the scheduler's
+    # default spreading instead.
     - no-anti-affinity
