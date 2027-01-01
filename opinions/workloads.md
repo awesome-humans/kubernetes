@@ -199,7 +199,7 @@ That's the only recommendation here for Jobs and CronJobs. This table says what 
 
 **The manifests, on 2027-01-01,** on API servers for 1.35.0, 1.36.2, 1.37.0, and 1.38.0. The template passed a strict server-side dry run, and so did each fragment here inside the template's Deployment. The spread entry also passed with `matchLabelKeys`.
 
-**Spreading, on 2026-12-30,** with the real scheduler at 1.35.12, 1.36.8, 1.37.4, and 1.38.0. Each case placed two replicas on nodes with no kubelet. Each case ran six times, and every version gave the same results:
+**Spreading, on 2026-12-30,** with the real scheduler at 1.35.12, 1.36.8, 1.37.4, and 1.38.0. Each case placed two replicas on nodes with no kubelet. One node was much larger than the others, which gave the scheduler a reason to put both replicas there. Each case ran six times, and every version gave the same results:
 
 - **No entry:** the replicas were on separate nodes every time, and in separate zones when every node had a zone label.
 - **Only a node entry, in a cluster with zones:** the replicas shared a zone four times of six.
@@ -223,6 +223,6 @@ That's the only recommendation here for Jobs and CronJobs. This table says what 
 
 - **`kubernetes-docs`:** every section.
 - **`kubernetes-blog`:** rollout defaults, the eviction policy for unhealthy Pods, and sidecars.
-- **`kostis-kapelonis`:** readiness probes, dependencies in a liveness probe, and checking that a rollout succeeded. Also the opposing view on leaving liveness out.
+- **`kostis-kapelonis`:** readiness probes, dependencies in a liveness probe, a separate endpoint for it, and checking that a rollout succeeded. Also the opposing view on leaving liveness out.
 - **`denis-germain`:** the startup probe on a sidecar.
-- **`learnkube`:** how endpoints are removed during a shutdown, and which process gets the signal. Its production checklist supports more than one replica beside `kubernetes-docs`, and opposes this opinion on liveness probes and rollout defaults.
+- **`learnkube`:** how endpoints are removed during a shutdown, the sample length of the sleep, and which process gets the signal. Its production checklist supports more than one replica and exiting on a fatal error, both beside `kubernetes-docs`. It opposes this opinion on liveness probes and rollout defaults.
