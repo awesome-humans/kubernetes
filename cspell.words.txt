@@ -16,6 +16,8 @@ Evgheni
 frontmatter
 Germain
 gofmt
+GOMAXPROCS
+GOMEMLIMIT
 gomod
 Greptile
 gsub
@@ -40,12 +42,16 @@ lycheeverse
 mccune
 mckenna
 Melcher
+Natan
 netexec
 openpgp
+overcommits
 paywalled
+Plžík
 readyz
 relatime
 RLENGTH
+Robusta
 Rochniak
 rollout
 Rollouts
@@ -60,6 +66,7 @@ TauCeti
 testdata
 tolower
 triages
+uncitable
 unformatted
 unreviewed
 unsourced
@@ -67,6 +74,7 @@ unvetted
 Velero
 vendored
 Wayback
+Yellin
 Yurii
 zizmor
 valuesinline
