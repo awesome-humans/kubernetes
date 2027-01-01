@@ -36,6 +36,7 @@ To read the opinions and templates, browse them at [awesome-humans.net](https://
 ## Scope
 
 - **[Security](opinions/security.md):** the security context, user namespaces, API tokens, RBAC, workload identity, Secrets, NetworkPolicy, images, and the memory limit, for people deploying apps
+- **[Workloads](opinions/workloads.md):** workload types, selectors, probes, graceful shutdown, rollouts, replicas, disruption budgets, spreading, sidecars, and Jobs, for people deploying apps
 
 The repository is for two groups of people, and each opinion says which it's for. These are the topics planned for each:
 
@@ -80,7 +81,8 @@ A house opinion is a preference from experience, not from a vetted source. Each 
 │   ├── kube-linter/          ← pins kube-linter, and holds its configuration
 │   └── template-checks/      ← the checks on templates/ that need Kubernetes' Go packages
 ├── opinions/                 ← the opinions, one topic per file
-│   └── security.md
+│   ├── security.md
+│   └── workloads.md
 ├── research/                 ← saved research topics (staging: promote or discard)
 ├── skills/                   ← agent skills: see Maintenance via skills
 ├── templates/                ← copy-paste-ready files that encode the opinions
